@@ -110,7 +110,7 @@ export async function POST(request:NextRequest){
   )
   SELECT (SELECT count(*)::int FROM candidates) AS matching_members,
          (SELECT count(DISTINCT notification_id)::int FROM queued) AS notifications_queued`,
-  [d.categoryId,d.subcategoryId??null,d.serviceTypeId??null,user.id,d.geoScope,d.latitude,d.longitude,d.radiusKm??0,d.stateCode.toUpperCase(),d.stateName,d.geoScope==="MULTI_STATE"?d.targetStates:[],d.visibilityTier,postId,d.title,`${d.categoryId} · ${d.locationText}`]);
+  [d.categoryId,d.subcategoryId??null,d.serviceTypeId??null,user.id,d.geoScope,d.latitude,d.longitude,d.radiusKm??0,d.stateCode.toUpperCase(),d.stateName,d.geoScope==="MULTI_STATE"?d.targetStates:[],d.visibilityTier,postId,d.title,`${d.categoryId} · ${d.locationText}`,d.district??null]);
   await c.query("COMMIT");
   const dispatchSecret=process.env.NOTIFICATION_CRON_SECRET;
   if(dispatchSecret){const dispatchUrl=new URL("/api/notifications/dispatch",request.url);after(async()=>{try{await fetch(dispatchUrl,{method:"POST",headers:{authorization:`Bearer ${dispatchSecret}`}});}catch{}});}
