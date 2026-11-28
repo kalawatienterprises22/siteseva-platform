@@ -9,7 +9,7 @@ type RoleCount = { role_key: string; users: number };
 type CountRow = { status: string; count: number };
 type MonthRow = { month: string; work_days: number; running_hours: number; diesel_litres: number; breakdown_hours: number };
 type CategoryRow = { category: string; listings: number };
-type ContractorRow = { name: string; work_days: number; running_hours: number };
+type ContractorRow = { name: string; work_days: number; running_hours: number };\ntype SupplierRow = { name: string; approved_products: number };
 
 export default async function AnalyticsPreviewPage() {
   const user = await getCurrentUser();
@@ -22,7 +22,7 @@ export default async function AnalyticsPreviewPage() {
     listings: 0, listingStatuses: [] as CountRow[], assignmentStatuses: [] as CountRow[],
     publishedTenders: 0, totalTenders: 0, workLogCount: 0,
     workDays: 0, runningHours: 0, dieselLitres: 0, breakdownHours: 0,
-    monthly: [] as MonthRow[], categories: [] as CategoryRow[], contractors: [] as ContractorRow[],
+    monthly: [] as MonthRow[], categories: [] as CategoryRow[], contractors: [] as ContractorRow[], suppliers: [] as SupplierRow[],
     supplierRoleExists: false, financeSourceExists: false,
   };
 
@@ -57,6 +57,9 @@ export default async function AnalyticsPreviewPage() {
     );
     const contractors = await client.query<ContractorRow>(
       "SELECT o.name, count(DISTINCT w.work_date)::int AS work_days, COALESCE(sum(w.running_hours),0)::numeric::float8 AS running_hours FROM app_organizations o JOIN app_user_roles ur ON ur.organization_id=o.id JOIN app_roles r ON r.id=ur.role_id AND r.role_key='CONTRACTOR' LEFT JOIN work_logs w ON w.organization_id=o.id GROUP BY o.id,o.name ORDER BY running_hours DESC, work_days DESC LIMIT 10"
+    );
+    const suppliers = await client.query<SupplierRow>(
+      "SELECT o.name, count(p.id)::int AS approved_products FROM app_organizations o JOIN supplier_products p ON p.organization_id=o.id AND p.status='APPROVED' WHERE o.organization_type='SUPPLIER' GROUP BY o.id,o.name ORDER BY approved_products DESC,o.name LIMIT 10"
     );
     const capabilities = await client.query<{supplier:boolean;finance:boolean}>(
       "SELECT EXISTS(SELECT 1 FROM app_roles WHERE role_key='SUPPLIER') AS supplier, EXISTS(SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name IN ('payments','transactions','invoices','settlements','wallet_transactions')) AS finance"
