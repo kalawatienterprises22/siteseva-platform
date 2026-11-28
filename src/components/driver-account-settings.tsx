@@ -24,7 +24,8 @@ export function DriverAccountSettings() {
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setSaving(true); setError(""); setMessage("");
-    const form = e.currentTarget;\n    const f = new FormData(form);
+    const form = e.currentTarget;
+    const f = new FormData(form);
     const newPassword = String(f.get("newPassword") || "");
     const confirmPassword = String(f.get("confirmPassword") || "");
     if (newPassword && newPassword !== confirmPassword) { setError("नया पासवर्ड और पुष्टि वाला पासवर्ड एक जैसा नहीं है।"); setSaving(false); return; }
@@ -74,7 +75,8 @@ export function DriverAccountSettings() {
         <label>इमरजेंसी संपर्क नंबर</label><input name="emergencyContact" defaultValue={p?.emergency_contact || ""} maxLength={30}/>
         <label>ड्राइविंग लाइसेंस नंबर</label><input name="licenseNumber" defaultValue={p?.driving_license_number || ""} maxLength={40}/>
         <label>लाइसेंस समाप्ति तारीख</label><input name="licenseExpiry" type="date" defaultValue={p?.driving_license_expiry ? String(p.driving_license_expiry).slice(0,10) : ""}/>
-        <label>भाषा</label><select name="language" defaultValue={p?.preferred_language || data.account?.preferred_language || "hi"}><option value="hi">हिन्दी</option><option value="en">English</option></select>\n        <label className="checkbox-row"><input name="voiceAssistanceEnabled" type="checkbox" defaultChecked={p?.voice_assistance_enabled ?? true}/> आवाज़ से सहायता चालू रखें</label>
+        <label>भाषा</label><select name="language" defaultValue={p?.preferred_language || data.account?.preferred_language || "hi"}><option value="hi">हिन्दी</option><option value="en">English</option></select>
+        <label className="checkbox-row"><input name="voiceAssistanceEnabled" type="checkbox" defaultChecked={p?.voice_assistance_enabled ?? true}/> आवाज़ से सहायता चालू रखें</label>
         <div className="divider"></div>
         <div className="eyebrow">SECURITY</div><h2>पासवर्ड बदलें</h2>
         <p>पासवर्ड बदलना हो तभी पुराना और नया पासवर्ड भरें। खाली छोड़ने पर पासवर्ड नहीं बदलेगा।</p>
