@@ -49,6 +49,7 @@ export async function PUT(request: NextRequest) {
   const licenseNumber = String(body.licenseNumber ?? "").trim().toUpperCase().slice(0, 40) || null;
   const licenseExpiry = String(body.licenseExpiry ?? "").trim() || null;
   const language = body.language === "en" ? "en" : "hi";
+  const voiceAssistanceEnabled = body.voiceAssistanceEnabled === true;
   const experience = body.experienceYears === "" || body.experienceYears == null ? null : Number(body.experienceYears);
   const skills = Array.isArray(body.skills) ? body.skills.map((v) => String(v).trim().slice(0, 60)).filter(Boolean).slice(0, 20) : [];
 
@@ -84,14 +85,14 @@ export async function PUT(request: NextRequest) {
     );
     await client.query(
       `INSERT INTO worker_profiles
-        (user_id,worker_type,full_name,phone,experience_years,skills,service_area,verification_status,emergency_contact,driving_license_number,driving_license_expiry,preferred_language)
-       VALUES ($1,'DRIVER',$2,$3,$4,$5,$6,'PENDING',$7,$8,$9,$10)
+        (user_id,worker_type,full_name,phone,experience_years,skills,service_area,verification_status,emergency_contact,driving_license_number,driving_license_expiry,preferred_language,voice_assistance_enabled)
+       VALUES ($1,'DRIVER',$2,$3,$4,$5,$6,'PENDING',$7,$8,$9,$10,$11)
        ON CONFLICT (user_id) DO UPDATE SET
         full_name=EXCLUDED.full_name,phone=EXCLUDED.phone,experience_years=EXCLUDED.experience_years,
         skills=EXCLUDED.skills,service_area=EXCLUDED.service_area,emergency_contact=EXCLUDED.emergency_contact,
         driving_license_number=EXCLUDED.driving_license_number,driving_license_expiry=EXCLUDED.driving_license_expiry,
-        preferred_language=EXCLUDED.preferred_language,updated_at=now()`,
-      [user.id, fullName, phone, experience, skills, serviceArea, emergencyContact, licenseNumber, licenseExpiry, language],
+        preferred_language=EXCLUDED.preferred_language,voice_assistance_enabled=EXCLUDED.voice_assistance_enabled,updated_at=now()`,
+      [user.id, fullName, phone, experience, skills, serviceArea, emergencyContact, licenseNumber, licenseExpiry, language, voiceAssistanceEnabled],
     );
     await client.query("COMMIT");
     return NextResponse.json({ ok: true, message: "आपकी अकाउंट जानकारी सेव हो गई है।" }, { headers: { "Cache-Control": "no-store" } });
