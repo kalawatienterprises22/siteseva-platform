@@ -251,7 +251,7 @@ export async function loginWithPassword(
   return {
     ok: true,
     user: { id: account.id, displayName, roles },
-    redirectTo: input.portal === "super-admin" ? "/super-admin" : roles.includes("DRIVER") ? "/driver" : "/dashboard",
+    redirectTo: input.portal === "super-admin" ? "/super-admin" : roles.includes("SUPER_ADMIN") ? "/super-admin" : roles.includes("STAFF") ? "/staff" : roles.includes("TRANSPORT_PROVIDER") ? "/transport" : (roles.includes("DRIVER") || roles.includes("OPERATOR")) ? "/driver" : roles.includes("SUPPLIER") ? "/supplier" : "/dashboard",
   };
 }
 
