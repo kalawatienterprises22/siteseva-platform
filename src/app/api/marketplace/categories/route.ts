@@ -11,7 +11,7 @@ export async function GET(){
   const map=new Map<string,{id:string;key:string;name:string;subcategories:{id:string;key:string;name:string}[]}>();
   for(const row of r.rows as CategoryRow[]){
    if(!map.has(row.id))map.set(row.id,{id:row.id,key:row.category_key,name:row.name,subcategories:[]});
-   if(row.subcategory_id)map.get(row.id)!.subcategories.push({id:row.subcategory_id,key:row.subcategory_key,name:row.subcategory_name});
+   if(row.subcategory_id && row.subcategory_key && row.subcategory_name)map.get(row.id)!.subcategories.push({id:row.subcategory_id,key:row.subcategory_key,name:row.subcategory_name});
   }
   return NextResponse.json({items:[...map.values()]},{headers:{"Cache-Control":"public, max-age=300, stale-while-revalidate=600"}});
  }catch{return NextResponse.json({error:"Categories अभी उपलब्ध नहीं हैं।"},{status:503});}
