@@ -54,6 +54,12 @@ export async function POST(request:NextRequest){
     LEFT JOIN marketplace_service_types st ON st.id=$3 AND st.subcategory_id=s.id
     WHERE c.id=$1 AND c.is_active`,[d.categoryId,d.subcategoryId??null,d.serviceTypeId??null]);
   if(!cat.rowCount || (d.subcategoryId&&!cat.rows[0].subcategory_id) || (d.serviceTypeId&&!cat.rows[0].service_type_id)){await c.query("ROLLBACK");return NextResponse.json({error:"Category, Subcategory या Service Type सही नहीं है।"},{status:400});}
+  if(d.visibilityTier==="PREMIUM"){
+   const ownPremium=await c.query(`SELECT 1 FROM member_subscriptions ms JOIN membership_plans mp ON mp.id=ms.plan_id
+    WHERE ms.user_id=$1 AND ms.status='ACTIVE' AND mp.is_active AND mp.is_premium
+    AND ms.starts_at<=now() AND (ms.ends_at IS NULL OR ms.ends_at>now()) LIMIT 1`,[user.id]);
+   if(!ownPremium.rowCount){await c.query("ROLLBACK");return NextResponse.json({error:"Premium Requirement पोस्ट करने के लिए सक्रिय Premium Membership जरूरी है।"},{status:403});}
+  }
   const org=await c.query("SELECT organization_id FROM app_org_memberships WHERE user_id=$1 AND membership_status='ACTIVE' ORDER BY created_at LIMIT 1",[user.id]);
   const post=await c.query(`INSERT INTO requirement_posts(owner_user_id,organization_id,title,description,category_id,subcategory_id,service_type_id,quantity,quantity_unit,location_text,state_code,state_name,district,pincode,latitude,longitude,geo_scope,radius_km,target_states,visibility_tier,contact_preference,starts_at,expires_at,status)
    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,COALESCE($22::timestamptz,now()),$23,'PUBLISHED')
