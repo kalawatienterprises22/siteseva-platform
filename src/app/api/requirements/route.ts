@@ -76,7 +76,11 @@ export async function POST(request:NextRequest){
     AND NOT EXISTS(SELECT 1 FROM member_notification_preferences p WHERE p.user_id=u.id AND p.paused_until>now())
     AND (NOT EXISTS(SELECT 1 FROM member_notification_preferences p WHERE p.user_id=u.id AND p.category_id=$1 AND p.nearby_enabled=false AND $5<>'ALL_INDIA'))
     AND (NOT EXISTS(SELECT 1 FROM member_notification_preferences p WHERE p.user_id=u.id AND p.category_id=$1 AND p.all_india_enabled=false AND $5='ALL_INDIA'))
-    AND (p_visibility_check(u.id,$12))
+    AND ($12='BASIC' OR EXISTS(
+      SELECT 1 FROM member_subscriptions ms JOIN membership_plans mp ON mp.id=ms.plan_id
+      WHERE ms.user_id=u.id AND ms.status='ACTIVE' AND mp.is_active AND mp.is_premium
+        AND ms.starts_at<=now() AND (ms.ends_at IS NULL OR ms.ends_at>now())
+    ))
     AND NOT EXISTS(SELECT 1 FROM member_notification_preferences p WHERE p.user_id=u.id AND p.category_id=$1
       AND p.quiet_start IS NOT NULL AND p.quiet_end IS NOT NULL
       AND CASE WHEN p.quiet_start<=p.quiet_end THEN (now() AT TIME ZONE 'Asia/Kolkata')::time BETWEEN p.quiet_start AND p.quiet_end
