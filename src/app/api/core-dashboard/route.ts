@@ -6,7 +6,7 @@ export const dynamic="force-dynamic";
 export async function GET(request:NextRequest){
  const user=await getCurrentUser(); if(!user)return NextResponse.json({error:"लॉगिन जरूरी है।"},{status:401});
  const view=request.nextUrl.searchParams.get("view");
- const required=view==="owner"?"MACHINE_OWNER":view==="contractor"?"CONTRACTOR":view==="driver"?"DRIVER":null;
+ const required=view==="owner"?"MACHINE_OWNER":view==="contractor"?"CONTRACTOR":view==="driver"?(user.roles.includes("DRIVER")||user.roles.includes("OPERATOR"))?"DRIVER":null:null;
  if(!required||!user.roles.includes(required))return NextResponse.json({error:"इस Dashboard की अनुमति नहीं है।"},{status:403});
  const c=await getDb().connect();
  try{

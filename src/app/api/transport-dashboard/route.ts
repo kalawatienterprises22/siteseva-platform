@@ -1,5 +1,0 @@
-import {NextResponse} from "next/server";
-import {getCurrentUser} from "@/lib/auth";
-import {getDb} from "@/lib/db";
-export const runtime="nodejs";export const dynamic="force-dynamic";
-export async function GET(){const user=await getCurrentUser();if(!user)return NextResponse.json({error:"लॉगिन जरूरी है।"},{status:401});if(!user.roles.includes("TRANSPORT_PROVIDER"))return NextResponse.json({error:"Transport Provider भूमिका जरूरी है।"},{status:403});const c=await getDb().connect();try{await c.query("BEGIN");await c.query("SELECT set_config('app.user_id',$1,true)",[user.id]);const r=await c.query("SELECT id,title,category,location_text,status,availability_status,created_at FROM marketplace_listings WHERE owner_user_id=$1 ORDER BY created_at DESC LIMIT 100",[user.id]);await c.query("COMMIT");return NextResponse.json({items:r.rows},{headers:{"Cache-Control":"no-store"}});}catch{await c.query("ROLLBACK");return NextResponse.json({error:"Transport data unavailable."},{status:503});}finally{c.release();}}

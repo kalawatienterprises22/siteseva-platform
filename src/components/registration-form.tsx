@@ -1,10 +1,10 @@
 "use client";
 import { FormEvent, useState } from "react";
-const roleLabels: Record<string,string> = {CONTRACTOR:"Contractor / ठेकेदार",LABOUR_CONTRACTOR:"Labour Contractor / लेबर ठेकेदार",MACHINE_OWNER:"Machine / Vehicle Owner",DRIVER:"Driver / ड्राइवर",OPERATOR:"Machine Operator / ऑपरेटर",PUBLIC_USER:"Public User / सामान्य यूजर",SUPPLIER:"Supplier / सामग्री सप्लायर",TRANSPORT_PROVIDER:"Transport Service Provider / ट्रांसपोर्ट सेवा"};
+const roleLabels: Record<string,string> = {CONTRACTOR:"Contractor / ठेकेदार",LABOUR_CONTRACTOR:"Labour Contractor / लेबर ठेकेदार",MACHINE_OWNER:"Machine / Vehicle Owner",DRIVER:"Driver / ड्राइवर",OPERATOR:"Machine Operator / ऑपरेटर",PUBLIC_USER:"Public User / सामान्य यूजर",SUPPLIER:"Supplier / सामग्री सप्लायर"};
 export function RegistrationForm() {
  const [role,setRole]=useState("CONTRACTOR"),[busy,setBusy]=useState(false),[error,setError]=useState(""),[success,setSuccess]=useState("");
  const contractor=["CONTRACTOR","LABOUR_CONTRACTOR"].includes(role);
- const supplier=["SUPPLIER","TRANSPORT_PROVIDER"].includes(role);
+ const supplier=role==="SUPPLIER";
  async function submit(event:FormEvent<HTMLFormElement>) {
   event.preventDefault();const formElement=event.currentTarget;setBusy(true);setError("");setSuccess("");
   const form=new FormData(formElement),payload={fullName:String(form.get("fullName")||"").trim(),mobile:String(form.get("mobile")||"").trim(),role,organizationName:String(form.get("organizationName")||"").trim(),gstNumber:String(form.get("gstNumber")||"").trim().toUpperCase(),password:String(form.get("password")||"")};
