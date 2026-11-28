@@ -16,7 +16,7 @@ export function RequirementComposer(){
  <form className="login-form" onSubmit={submit}>
  <label>Requirement Title</label><input name="title" required minLength={5} maxLength={200} placeholder="जैसे 500 CFT गिट्टी की जरूरत"/>
  <label>Main Category</label><select required value={categoryId} onChange={e=>{setCategoryId(e.target.value);setSubcategoryId("");}}>{cats.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
- <label>Subcategory</label><select value={subcategoryId} onChange={e=>setSubcategoryId(e.target.value)}><option value="">सभी संबंधित Subcategories</option>{subs.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select>
+ <label>Subcategory</label><select value={subcategoryId} onChange={e=>{setSubcategoryId(e.target.value);setServiceTypeId("");}}><option value="">सभी संबंधित Subcategories</option>{subs.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select>
  <div className="form-grid"><div><label>Quantity</label><input name="quantity" type="number" min="0.01" step="0.01"/></div><div><label>Unit</label><input name="quantityUnit" placeholder="CFT / MT / Nos"/></div></div>
  <label>Description</label><textarea name="description" rows={4} placeholder="Requirement का पूरा विवरण"/>
  <label>Required Location / Address</label><input name="locationText" required placeholder="जमशेदपुर, झारखंड"/>
