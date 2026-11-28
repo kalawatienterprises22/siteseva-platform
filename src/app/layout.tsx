@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { GlobalLanguageRuntime } from "@/components/global-language-runtime";
 
 export const metadata: Metadata = {
   title: { default: "SiteSeva | Construction Marketplace", template: "%s | SiteSeva" },
@@ -9,5 +10,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="hi"><body>{children}</body></html>;
+  return <html lang="hi"><body><GlobalLanguageRuntime />{children}</body></html>;
 }
