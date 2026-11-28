@@ -9,7 +9,8 @@ type RoleCount = { role_key: string; users: number };
 type CountRow = { status: string; count: number };
 type MonthRow = { month: string; work_days: number; running_hours: number; diesel_litres: number; breakdown_hours: number };
 type CategoryRow = { category: string; listings: number };
-type ContractorRow = { name: string; work_days: number; running_hours: number };\ntype SupplierRow = { name: string; approved_products: number };
+type ContractorRow = { name: string; work_days: number; running_hours: number };
+type SupplierRow = { name: string; approved_products: number };
 
 export default async function AnalyticsPreviewPage() {
   const user = await getCurrentUser();
