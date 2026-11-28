@@ -78,9 +78,21 @@ export async function POST(request:NextRequest){
     AND (
       ($5='RADIUS' AND EXISTS(SELECT 1 FROM member_service_areas a WHERE a.user_id=u.id AND a.is_active AND a.center_lat IS NOT NULL AND a.center_lon IS NOT NULL
        AND 6371*2*asin(sqrt(least(1,power(sin(radians(a.center_lat-$6)/2),2)+cos(radians($6))*cos(radians(a.center_lat))*power(sin(radians(a.center_lon-$7)/2),2)))) <= $8))
-      OR ($5='STATE' AND (EXISTS(SELECT 1 FROM member_service_areas a WHERE a.user_id=u.id AND a.is_active AND a.state_code=$9) OR lower(o.state)=lower($10)))
-      OR ($5='MULTI_STATE' AND (EXISTS(SELECT 1 FROM member_service_areas a WHERE a.user_id=u.id AND a.is_active AND a.state_code=ANY($11::text[]))
-        OR EXISTS(SELECT 1 FROM marketplace_states st WHERE st.state_code=ANY($11::text[]) AND lower(o.state)=lower(st.state_name))))
+      OR ($5='STATE' AND (
+        EXISTS(SELECT 1 FROM member_service_areas a WHERE a.user_id=u.id AND a.is_active AND (
+          (a.area_type='STATE' AND a.state_code=$9) OR
+          (a.area_type='DISTRICT' AND a.state_code=$9 AND lower(a.district)=lower($14))
+        ))
+        OR (NOT EXISTS(SELECT 1 FROM member_service_areas a WHERE a.user_id=u.id AND a.is_active) AND lower(o.state)=lower($10))
+      ))
+      OR ($5='MULTI_STATE' AND (
+        EXISTS(SELECT 1 FROM member_service_areas a WHERE a.user_id=u.id AND a.is_active AND (
+          (a.area_type='STATE' AND a.state_code=ANY($11::text[])) OR
+          (a.area_type='DISTRICT' AND a.state_code=ANY($11::text[]) AND lower(a.district)=lower($14))
+        ))
+        OR (NOT EXISTS(SELECT 1 FROM member_service_areas a WHERE a.user_id=u.id AND a.is_active)
+          AND EXISTS(SELECT 1 FROM marketplace_states st WHERE st.state_code=ANY($11::text[]) AND lower(o.state)=lower(st.state_name)))
+      ))
       OR ($5='ALL_INDIA' AND EXISTS(SELECT 1 FROM member_notification_preferences p WHERE p.user_id=u.id AND p.all_india_enabled))
     )
     AND NOT EXISTS(SELECT 1 FROM member_notification_preferences p WHERE p.user_id=u.id AND p.notifications_enabled=false
