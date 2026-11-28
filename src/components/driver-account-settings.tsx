@@ -24,7 +24,7 @@ export function DriverAccountSettings() {
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setSaving(true); setError(""); setMessage("");
-    const f = new FormData(e.currentTarget);
+    const form = e.currentTarget;\n    const f = new FormData(form);
     const newPassword = String(f.get("newPassword") || "");
     const confirmPassword = String(f.get("confirmPassword") || "");
     if (newPassword && newPassword !== confirmPassword) { setError("नया पासवर्ड और पुष्टि वाला पासवर्ड एक जैसा नहीं है।"); setSaving(false); return; }
@@ -33,14 +33,14 @@ export function DriverAccountSettings() {
       experienceYears: f.get("experienceYears"), skills: String(f.get("skills") || "").split(",").map(s => s.trim()).filter(Boolean),
       serviceArea: f.get("serviceArea"), emergencyContact: f.get("emergencyContact"),
       licenseNumber: f.get("licenseNumber"), licenseExpiry: f.get("licenseExpiry"),
-      language: f.get("language"), oldPassword: f.get("oldPassword"), newPassword,
+      language: f.get("language"), voiceAssistanceEnabled: f.get("voiceAssistanceEnabled") === "on", oldPassword: f.get("oldPassword"), newPassword,
     };
     try {
       const r = await fetch("/api/account", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || "सेव नहीं हुआ");
       setMessage(d.message || "सेव हो गया।");
-      e.currentTarget.reset();
+      form.reset();
       const fresh = await fetch("/api/account", { cache: "no-store" });
       if (fresh.ok) setData(await fresh.json());
     } catch (e) { setError(e instanceof Error ? e.message : "सेव नहीं हुआ"); }
@@ -66,7 +66,7 @@ export function DriverAccountSettings() {
       <form className="panel login-form driver-entry-form" onSubmit={save}>
         <div className="eyebrow">PERSONAL INFORMATION</div><h2>प्रोफाइल और सेटिंग्स</h2>
         <label>पूरा नाम</label><input name="fullName" required defaultValue={p?.full_name || data.account?.display_name || ""} maxLength={120}/>
-        <label>मोबाइल नंबर</label><input name="phone" required defaultValue={p?.phone || data.account?.mobile_e164 || ""} maxLength={20}/>
+        <label>काम / संपर्क मोबाइल नंबर</label><input name="phone" required defaultValue={p?.phone || data.account?.mobile_e164 || ""} maxLength={20}/><p className="form-hint">यह प्रोफाइल का संपर्क नंबर है। लॉगिन मोबाइल नंबर अलग से ऊपर दिखाया गया है।</p>
         <label>ईमेल</label><input name="email" type="email" defaultValue={data.account?.email || ""} placeholder="आपका ईमेल (यदि हो)"/>
         <label>अनुभव (वर्ष)</label><input name="experienceYears" type="number" min="0" max="80" step="0.5" defaultValue={p?.experience_years ?? ""} placeholder="जैसे 5"/>
         <label>आपके कौशल (कॉमा लगाकर लिखें)</label><input name="skills" defaultValue={p?.skills?.join(", ") || ""} placeholder="JCB, Excavator, Truck Driving"/>
@@ -74,7 +74,7 @@ export function DriverAccountSettings() {
         <label>इमरजेंसी संपर्क नंबर</label><input name="emergencyContact" defaultValue={p?.emergency_contact || ""} maxLength={30}/>
         <label>ड्राइविंग लाइसेंस नंबर</label><input name="licenseNumber" defaultValue={p?.driving_license_number || ""} maxLength={40}/>
         <label>लाइसेंस समाप्ति तारीख</label><input name="licenseExpiry" type="date" defaultValue={p?.driving_license_expiry ? String(p.driving_license_expiry).slice(0,10) : ""}/>
-        <label>भाषा</label><select name="language" defaultValue={p?.preferred_language || data.account?.preferred_language || "hi"}><option value="hi">हिन्दी</option><option value="en">English</option></select>
+        <label>भाषा</label><select name="language" defaultValue={p?.preferred_language || data.account?.preferred_language || "hi"}><option value="hi">हिन्दी</option><option value="en">English</option></select>\n        <label className="checkbox-row"><input name="voiceAssistanceEnabled" type="checkbox" defaultChecked={p?.voice_assistance_enabled ?? true}/> आवाज़ से सहायता चालू रखें</label>
         <div className="divider"></div>
         <div className="eyebrow">SECURITY</div><h2>पासवर्ड बदलें</h2>
         <p>पासवर्ड बदलना हो तभी पुराना और नया पासवर्ड भरें। खाली छोड़ने पर पासवर्ड नहीं बदलेगा।</p>
