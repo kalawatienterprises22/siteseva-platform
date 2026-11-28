@@ -1,4 +1,4 @@
-import { NextRequest,NextResponse } from "next/server";
+import { NextRequest,NextResponse,after } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
@@ -105,6 +105,8 @@ export async function POST(request:NextRequest){
    if(n.rowCount){await c.query("INSERT INTO notification_outbox(notification_id,channel) VALUES($1,'WEB_PUSH'),($1,'IN_APP') ON CONFLICT DO NOTHING",[n.rows[0].id]);queued++;}
   }
   await c.query("COMMIT");
+  const dispatchSecret=process.env.NOTIFICATION_CRON_SECRET;
+  if(dispatchSecret){const dispatchUrl=new URL("/api/notifications/dispatch",request.url);after(async()=>{try{await fetch(dispatchUrl,{method:"POST",headers:{authorization:`Bearer ${dispatchSecret}`}});}catch{}});}
   return NextResponse.json({ok:true,requirement:post.rows[0],matchingMembers:recipients.rowCount,notificationsQueued:queued,message:"Requirement पोस्ट हो गई है। Eligible Members के लिए Notification Queue कर दी गई है।"},{status:201,headers:{"Cache-Control":"no-store"}});
  }catch(e){await c.query("ROLLBACK");return NextResponse.json({error:"Requirement सेव या Match नहीं हो सकी।",detail:process.env.NODE_ENV==="development"?String(e):undefined},{status:503});}finally{c.release();}
 }
