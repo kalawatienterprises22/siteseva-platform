@@ -65,7 +65,7 @@ export async function POST(request:NextRequest){
    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,COALESCE($22::timestamptz,now()),$23,'PUBLISHED')
    RETURNING id,title,status`,[user.id,org.rows[0]?.organization_id??null,d.title,d.description,d.categoryId,d.subcategoryId??null,d.serviceTypeId??null,d.quantity??null,d.quantityUnit??null,d.locationText,d.stateCode.toUpperCase(),d.stateName,d.district??null,d.pincode??null,d.latitude,d.longitude,d.geoScope,d.geoScope==="RADIUS"?d.radiusKm:null,d.geoScope==="MULTI_STATE"?d.targetStates:[],d.visibilityTier,d.contactPreference,d.startsAt??null,d.expiresAt]);
   const postId=post.rows[0].id;
-  const recipients=await c.query(`WITH candidates AS (
+  const matching=await c.query(`WITH candidates AS (
    SELECT DISTINCT mcs.user_id
    FROM member_category_services mcs
    JOIN app_users u ON u.id=mcs.user_id AND u.status='ACTIVE'
@@ -78,15 +78,16 @@ export async function POST(request:NextRequest){
     AND (
       ($5='RADIUS' AND EXISTS(SELECT 1 FROM member_service_areas a WHERE a.user_id=u.id AND a.is_active AND a.center_lat IS NOT NULL AND a.center_lon IS NOT NULL
        AND 6371*2*asin(sqrt(least(1,power(sin(radians(a.center_lat-$6)/2),2)+cos(radians($6))*cos(radians(a.center_lat))*power(sin(radians(a.center_lon-$7)/2),2)))) <= $8))
-      OR ($5='STATE' AND (EXISTS(SELECT 1 FROM member_service_areas a WHERE a.user_id=u.id AND a.is_active AND a.state_code=$9) OR o.state=$10))
-      OR ($5='MULTI_STATE' AND (EXISTS(SELECT 1 FROM member_service_areas a WHERE a.user_id=u.id AND a.is_active AND a.state_code=ANY($11::text[])) OR o.state=ANY($11::text[])))
+      OR ($5='STATE' AND (EXISTS(SELECT 1 FROM member_service_areas a WHERE a.user_id=u.id AND a.is_active AND a.state_code=$9) OR lower(o.state)=lower($10)))
+      OR ($5='MULTI_STATE' AND (EXISTS(SELECT 1 FROM member_service_areas a WHERE a.user_id=u.id AND a.is_active AND a.state_code=ANY($11::text[]))
+        OR EXISTS(SELECT 1 FROM marketplace_states st WHERE st.state_code=ANY($11::text[]) AND lower(o.state)=lower(st.state_name))))
       OR ($5='ALL_INDIA' AND EXISTS(SELECT 1 FROM member_notification_preferences p WHERE p.user_id=u.id AND p.all_india_enabled))
     )
     AND NOT EXISTS(SELECT 1 FROM member_notification_preferences p WHERE p.user_id=u.id AND p.notifications_enabled=false
       AND (p.category_id IS NULL OR p.category_id=$1) AND (p.subcategory_id IS NULL OR p.subcategory_id=$2))
     AND NOT EXISTS(SELECT 1 FROM member_notification_preferences p WHERE p.user_id=u.id AND p.paused_until>now())
-    AND (NOT EXISTS(SELECT 1 FROM member_notification_preferences p WHERE p.user_id=u.id AND p.category_id=$1 AND p.nearby_enabled=false AND $5<>'ALL_INDIA'))
-    AND (NOT EXISTS(SELECT 1 FROM member_notification_preferences p WHERE p.user_id=u.id AND p.category_id=$1 AND p.all_india_enabled=false AND $5='ALL_INDIA'))
+    AND NOT EXISTS(SELECT 1 FROM member_notification_preferences p WHERE p.user_id=u.id AND p.category_id=$1 AND p.nearby_enabled=false AND $5<>'ALL_INDIA')
+    AND NOT EXISTS(SELECT 1 FROM member_notification_preferences p WHERE p.user_id=u.id AND p.category_id=$1 AND p.all_india_enabled=false AND $5='ALL_INDIA')
     AND ($12='BASIC' OR EXISTS(
       SELECT 1 FROM member_subscriptions ms JOIN membership_plans mp ON mp.id=ms.plan_id
       WHERE ms.user_id=u.id AND ms.status='ACTIVE' AND mp.is_active AND mp.is_premium
@@ -96,17 +97,23 @@ export async function POST(request:NextRequest){
       AND p.quiet_start IS NOT NULL AND p.quiet_end IS NOT NULL
       AND CASE WHEN p.quiet_start<=p.quiet_end THEN (now() AT TIME ZONE 'Asia/Kolkata')::time BETWEEN p.quiet_start AND p.quiet_end
        ELSE (now() AT TIME ZONE 'Asia/Kolkata')::time>=p.quiet_start OR (now() AT TIME ZONE 'Asia/Kolkata')::time<=p.quiet_end END)
-  ) SELECT user_id FROM candidates LIMIT 10000`,[d.categoryId,d.subcategoryId??null,d.serviceTypeId??null,user.id,d.geoScope,d.latitude,d.longitude,d.radiusKm??0,d.stateCode.toUpperCase(),d.stateName,d.geoScope==="MULTI_STATE"?d.targetStates:[],d.visibilityTier]);
-  let queued=0;
-  for(const row of recipients.rows){
-   const n=await c.query(`INSERT INTO notifications(requirement_post_id,recipient_user_id,title,body)
-    VALUES($1,$2,$3,$4) ON CONFLICT(requirement_post_id,recipient_user_id,notification_type) DO NOTHING RETURNING id`,
-    [postId,row.user_id,d.title,`${d.categoryId} · ${d.locationText}`]);
-   if(n.rowCount){await c.query("INSERT INTO notification_outbox(notification_id,channel) VALUES($1,'WEB_PUSH'),($1,'IN_APP') ON CONFLICT DO NOTHING",[n.rows[0].id]);queued++;}
-  }
+  ), inserted AS (
+   INSERT INTO notifications(requirement_post_id,recipient_user_id,title,body)
+   SELECT $13,user_id,$14,$15 FROM candidates
+   ON CONFLICT(requirement_post_id,recipient_user_id,notification_type) DO NOTHING
+   RETURNING id
+  ), queued AS (
+   INSERT INTO notification_outbox(notification_id,channel)
+   SELECT i.id,v.channel FROM inserted i CROSS JOIN (VALUES('IN_APP'),('WEB_PUSH')) v(channel)
+   ON CONFLICT DO NOTHING
+   RETURNING notification_id
+  )
+  SELECT (SELECT count(*)::int FROM candidates) AS matching_members,
+         (SELECT count(DISTINCT notification_id)::int FROM queued) AS notifications_queued`,
+  [d.categoryId,d.subcategoryId??null,d.serviceTypeId??null,user.id,d.geoScope,d.latitude,d.longitude,d.radiusKm??0,d.stateCode.toUpperCase(),d.stateName,d.geoScope==="MULTI_STATE"?d.targetStates:[],d.visibilityTier,postId,d.title,`${d.categoryId} · ${d.locationText}`]);
   await c.query("COMMIT");
   const dispatchSecret=process.env.NOTIFICATION_CRON_SECRET;
   if(dispatchSecret){const dispatchUrl=new URL("/api/notifications/dispatch",request.url);after(async()=>{try{await fetch(dispatchUrl,{method:"POST",headers:{authorization:`Bearer ${dispatchSecret}`}});}catch{}});}
-  return NextResponse.json({ok:true,requirement:post.rows[0],matchingMembers:recipients.rowCount,notificationsQueued:queued,message:"Requirement पोस्ट हो गई है। Eligible Members के लिए Notification Queue कर दी गई है।"},{status:201,headers:{"Cache-Control":"no-store"}});
+  return NextResponse.json({ok:true,requirement:post.rows[0],matchingMembers:matching.rows[0]?.matching_members??0,notificationsQueued:matching.rows[0]?.notifications_queued??0,message:"Requirement पोस्ट हो गई है। Eligible Members के लिए Notification Queue कर दी गई है।"},{status:201,headers:{"Cache-Control":"no-store"}});
  }catch(e){await c.query("ROLLBACK");return NextResponse.json({error:"Requirement सेव या Match नहीं हो सकी।",detail:process.env.NODE_ENV==="development"?String(e):undefined},{status:503});}finally{c.release();}
 }
