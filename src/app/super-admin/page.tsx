@@ -12,16 +12,17 @@ type ReportRow={running_hours:string;diesel:string;breakdown:string;work_days:nu
 export default async function SuperAdminPage(){
  const language=(await cookies()).get("siteSevaLanguage")?.value==="en"?"en":"hi";const en=language==="en";
  const user=await getCurrentUser();if(!user)redirect("/super-admin/login");if(!user.roles.includes("SUPER_ADMIN"))redirect("/dashboard");
- const client=await getDb().connect();let items:{id:string;title:string;detail:string;kind:"listing"|"tender"|"worker"}[]=[];
+ const client=await getDb().connect();let items:{id:string;title:string;detail:string;kind:"listing"|"tender"|"worker"|"supplier"}[]=[];
  let totals={listings:0,tenders:0,workers:0,runningHours:0,diesel:0,breakdown:0,workDays:0};let registrationCount=0;
  try{await client.query("BEGIN");await client.query("SELECT set_config('app.user_id',$1,true)",[user.id]);await client.query("SELECT set_config('app.is_super_admin','true',true)");
- const [listings,tenders,workers,reports,registrations]=await Promise.all([
+ const [listings,tenders,workers,supplierProducts,reports,registrations]=await Promise.all([
  client.query<ListingRow>("SELECT id,title,category,location_text FROM marketplace_listings WHERE status='PENDING' ORDER BY created_at LIMIT 50"),
  client.query<TenderRow>("SELECT id,title,category,location_text FROM tenders WHERE status='PENDING' ORDER BY created_at LIMIT 50"),
  client.query<WorkerRow>("SELECT id,full_name,worker_type,phone,service_area FROM worker_profiles WHERE verification_status='PENDING' ORDER BY created_at LIMIT 50"),
+ client.query<{id:string;product_name:string;category:string;unit:string}>("SELECT id,product_name,category,unit FROM supplier_products WHERE status='PENDING' ORDER BY created_at LIMIT 50"),
  client.query<ReportRow>("SELECT COALESCE(sum(running_hours),0)::numeric AS running_hours,COALESCE(sum(diesel_litres),0)::numeric AS diesel,COALESCE(sum(breakdown_hours),0)::numeric AS breakdown,count(DISTINCT work_date)::int AS work_days FROM work_logs"),
  client.query<{count:number}>("SELECT count(*)::int AS count FROM app_registration_requests WHERE status='PENDING'")]);
- items=[...listings.rows.map(r=>({id:r.id,title:r.title,detail:r.category+" · "+r.location_text,kind:"listing" as const})),...tenders.rows.map(r=>({id:r.id,title:r.title,detail:r.category+" · "+r.location_text,kind:"tender" as const})),...workers.rows.map(r=>({id:r.id,title:r.full_name,detail:r.worker_type+" · "+r.phone+(r.service_area?" · "+r.service_area:""),kind:"worker" as const}))];
+ items=[...listings.rows.map(r=>({id:r.id,title:r.title,detail:r.category+" · "+r.location_text,kind:"listing" as const})),...tenders.rows.map(r=>({id:r.id,title:r.title,detail:r.category+" · "+r.location_text,kind:"tender" as const})),...workers.rows.map(r=>({id:r.id,title:r.full_name,detail:r.worker_type+" · "+r.phone+(r.service_area?" · "+r.service_area:""),kind:"worker" as const})),...supplierProducts.rows.map(r=>({id:r.id,title:r.product_name,detail:r.category+" · "+r.unit,kind:"supplier" as const}))];
  totals={listings:listings.rowCount??0,tenders:tenders.rowCount??0,workers:workers.rowCount??0,runningHours:Number(reports.rows[0]?.running_hours??0),diesel:Number(reports.rows[0]?.diesel??0),breakdown:Number(reports.rows[0]?.breakdown??0),workDays:Number(reports.rows[0]?.work_days??0)};
  registrationCount=Number(registrations.rows[0]?.count??0);await client.query("COMMIT");
  }catch{await client.query("ROLLBACK");}finally{client.release();}
