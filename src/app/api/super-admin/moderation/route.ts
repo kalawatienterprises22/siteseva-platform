@@ -5,7 +5,7 @@ import { getDb } from "@/lib/db";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-const schema = z.object({ kind: z.enum(["listing", "tender", "worker"]), id: z.string().uuid(), decision: z.enum(["approve", "reject"]) });
+const schema = z.object({ kind: z.enum(["listing", "tender", "worker", "supplier"]), id: z.string().uuid(), decision: z.enum(["approve", "reject"]) });
 
 export async function POST(request: NextRequest) {
   const origin = request.headers.get("origin");
@@ -16,9 +16,9 @@ export async function POST(request: NextRequest) {
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "सही रिकॉर्ड चुनें।" }, { status: 400 });
   const { kind, id, decision } = parsed.data;
-  const table = kind === "listing" ? "marketplace_listings" : kind === "tender" ? "tenders" : "worker_profiles";
+  const table = kind === "listing" ? "marketplace_listings" : kind === "tender" ? "tenders" : kind === "supplier" ? "supplier_products" : "worker_profiles";
   const statusColumn = kind === "worker" ? "verification_status" : "status";
-  const status = decision === "approve" ? (kind === "listing" ? "APPROVED" : kind === "tender" ? "PUBLISHED" : "VERIFIED") : "REJECTED";
+  const status = decision === "approve" ? (kind === "listing" || kind === "supplier" ? "APPROVED" : kind === "tender" ? "PUBLISHED" : "VERIFIED") : "REJECTED";
   const client = await getDb().connect();
   try {
     await client.query("BEGIN");
