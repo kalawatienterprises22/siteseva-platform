@@ -2,7 +2,7 @@
 import {FormEvent,useEffect,useState} from "react";
 type Product={id:string;product_name:string;category:string;unit:string;unit_price:string|null;availability:string;status:string};
 export function SupplierDashboard({displayName}:{displayName:string}){
- const [products,setProducts]=useState<Product[]>([]),[organization,setOrganization]=useState<any>(null),[error,setError]=useState(""),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
+ const [products,setProducts]=useState<Product[]>([]),[organization,setOrganization]=useState<{id:string;name:string;verification_status:string}|null>(null),[error,setError]=useState(""),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
  async function load(){const r=await fetch("/api/supplier/products",{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"डेटा नहीं मिला");setProducts(d.products||[]);setOrganization(d.organization);}
  useEffect(()=>{load().catch(e=>setError(e.message));},[]);
  async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();const form=e.currentTarget;const f=new FormData(form);setBusy(true);setError("");setMessage("");try{const r=await fetch("/api/supplier/products",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({productName:f.get("productName"),category:f.get("category"),description:f.get("description"),unit:f.get("unit"),unitPrice:f.get("unitPrice")?Number(f.get("unitPrice")):undefined,availability:f.get("availability")})});const d=await r.json();if(!r.ok)throw new Error(d.error||"सेव नहीं हुआ");setMessage(d.message);form.reset();await load();}catch(e){setError(e instanceof Error?e.message:"उत्पाद सेव नहीं हुआ");}finally{setBusy(false);}}
