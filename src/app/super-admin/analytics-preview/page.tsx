@@ -83,6 +83,7 @@ export default async function AnalyticsPreviewPage() {
       monthly: monthly.rows,
       categories: categories.rows,
       contractors: contractors.rows,
+      suppliers: suppliers.rows,
       supplierRoleExists: capabilities.rows[0]?.supplier ?? false,
       financeSourceExists: capabilities.rows[0]?.finance ?? false,
     };
