@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-type Item = { id: string; title: string; detail: string; kind: "listing" | "tender" | "worker" };
+type Item = { id: string; title: string; detail: string; kind: "listing" | "tender" | "worker" | "supplier" };
 export function ModerationQueue({ items, language = "hi" }: { items: Item[]; language?: "hi" | "en" }) {
   const en = language === "en";
   const [rows, setRows] = useState(items);
@@ -28,7 +28,7 @@ export function ModerationQueue({ items, language = "hi" }: { items: Item[]; lan
     {message && <p role="status">{message}</p>}
     {rows.length === 0 ? <p className="empty-state">{en ? "There are no records awaiting review." : "अभी कोई रिकॉर्ड समीक्षा के लिए लंबित नहीं है।"}</p> :
       <div className="moderation-list">{rows.map(item => <article className="moderation-row" key={item.id}>
-        <div><span className="listing-category">{item.kind === "listing" ? en ? "Machinery" : "मशीनरी" : item.kind === "tender" ? (en ? "Tender" : "टेंडर") : (en ? "Worker profile" : "वर्कर प्रोफाइल")}</span><h3>{item.title}</h3><p>{item.detail}</p></div>
+        <div><span className="listing-category">{item.kind === "listing" ? en ? "Machinery" : "मशीनरी" : item.kind === "tender" ? (en ? "Tender" : "टेंडर") : item.kind === "supplier" ? (en ? "Supplier product" : "सप्लायर उत्पाद") : (en ? "Worker profile" : "वर्कर प्रोफाइल")}</span><h3>{item.title}</h3><p>{item.detail}</p></div>
         <div className="moderation-actions">
           <button className="primary-btn" disabled={busy !== null} onClick={() => decide(item, "approve")}>{busy === item.id ? (en ? "Please wait" : "कृपया प्रतीक्षा करें") : (en ? "Approve" : "स्वीकृत करें")}</button>
           <button className="secondary" disabled={busy !== null} onClick={() => decide(item, "reject")}>{en ? "Reject" : "अस्वीकृत"}</button>
