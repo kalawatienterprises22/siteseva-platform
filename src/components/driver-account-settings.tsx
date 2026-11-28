@@ -41,7 +41,9 @@ export function DriverAccountSettings() {
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || "सेव नहीं हुआ");
       setMessage(d.message || "सेव हो गया।");
-      form.reset();
+      (form.elements.namedItem("oldPassword") as HTMLInputElement).value = "";
+      (form.elements.namedItem("newPassword") as HTMLInputElement).value = "";
+      (form.elements.namedItem("confirmPassword") as HTMLInputElement).value = "";
       const fresh = await fetch("/api/account", { cache: "no-store" });
       if (fresh.ok) setData(await fresh.json());
     } catch (e) { setError(e instanceof Error ? e.message : "सेव नहीं हुआ"); }
