@@ -166,3 +166,27 @@ html,body{min-height:100%;scroll-behavior:smooth}body{margin:0;background:#f7f9f
 @media print{.sa-sidebar,.sa-top-actions,.sa-title-actions,.sa-role-tabs{display:none!important}.sa-app{display:block}.sa-main{width:100%}.sa-content{padding:0}.sa-panel,.sa-metric{box-shadow:none;break-inside:avoid}}
 
 .sa-area-trend{margin-top:14px;padding-top:12px;border-top:1px solid #edf1f5}.sa-area-label{font-size:9px;color:#718197;font-weight:800;margin-bottom:7px}.sa-area-trend svg{width:100%;height:104px;display:block;overflow:visible}.sa-area-empty{padding:11px;border-radius:8px;background:#fbfcfe;color:#8996a5;font-size:9px}
+
+
+/* Premium account-scoped analytics for contractor and machine-owner workspaces. */
+.role-analytics{background:#fff;border:1px solid #e4eaf1;border-radius:22px;padding:clamp(18px,3vw,28px);box-shadow:0 12px 34px rgba(17,38,65,.06);overflow:hidden}
+.role-analytics-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:20px}
+.role-analytics-heading>div>span{font-size:10px;font-weight:900;letter-spacing:.14em;color:#e98227}
+.role-analytics-heading h2{margin:7px 0 5px;color:#142d4e;font-size:clamp(20px,3vw,27px)}
+.role-analytics-heading p{margin:0;color:#6b7888;font-size:13px}
+.role-live-pill{white-space:nowrap;border-radius:30px;padding:7px 11px;background:#eaf7f0;color:#16734e;font-size:10px;font-weight:900;letter-spacing:.06em}
+.role-analytics-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.role-analytics-metrics article{display:flex;flex-direction:column;gap:7px;padding:17px;border:1px solid #e9edf3;border-radius:15px;background:linear-gradient(145deg,#fff,#f8fafc);min-width:0}
+.role-analytics-metrics small{color:#6a7888;font-size:12px}
+.role-analytics-metrics strong{font-size:clamp(22px,3vw,30px);line-height:1.15;color:#142d4e;overflow-wrap:anywhere}
+.role-analytics-metrics span{font-size:11px;color:#8a95a3}
+.role-log-chart{margin-top:18px;padding:18px;border-radius:16px;background:#f7f9fc;border:1px solid #edf1f5}
+.role-log-chart>div:first-child{display:flex;flex-direction:column;gap:4px}
+.role-log-chart>div:first-child b{color:#142d4e;font-size:14px}
+.role-log-chart>div:first-child small{color:#8290a0;font-size:11px}
+.role-log-bars{height:158px;display:flex;align-items:flex-end;justify-content:space-around;gap:10px;padding:15px 4px 0}
+.role-log-bar{height:100%;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px}
+.role-log-bar>span{font-size:10px;color:#536477;font-weight:800}
+.role-log-bar i{display:block;width:min(34px,70%);min-height:4px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#f5a04d,#e98227);box-shadow:0 4px 12px rgba(233,130,39,.18)}
+.role-log-bar small{font-size:10px;color:#7b8795;white-space:nowrap}
+@media(max-width:560px){.role-analytics-heading{flex-direction:column}.role-analytics-metrics{grid-template-columns:1fr 1fr}.role-analytics-metrics article:last-child{grid-column:1/-1}.role-log-chart{padding:13px}.role-log-bars{gap:5px}.role-log-bar>span{font-size:9px}}
