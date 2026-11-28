@@ -72,8 +72,8 @@ export async function POST(request:NextRequest){
    LEFT JOIN app_org_memberships om ON om.user_id=u.id AND om.membership_status='ACTIVE'
    LEFT JOIN app_organizations o ON o.id=om.organization_id AND o.status='ACTIVE'
    WHERE mcs.is_active AND mcs.category_id=$1
-    AND (mcs.subcategory_id IS NULL OR mcs.subcategory_id=$2)
-    AND (mcs.service_type_id IS NULL OR mcs.service_type_id=$3)
+    AND ($2 IS NULL OR mcs.subcategory_id IS NULL OR mcs.subcategory_id=$2)
+    AND ($3 IS NULL OR mcs.service_type_id IS NULL OR mcs.service_type_id=$3)
     AND mcs.user_id<>$4
     AND (SELECT count(*) FROM notifications recent WHERE recent.recipient_user_id=u.id AND recent.created_at>now()-interval '1 hour')<20
     AND (SELECT count(*) FROM notifications recent WHERE recent.recipient_user_id=u.id AND recent.created_at>now()-interval '1 day')<100
