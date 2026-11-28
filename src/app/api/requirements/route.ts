@@ -27,7 +27,12 @@ export async function GET(){
  try{await c.query("BEGIN");await c.query("SELECT set_config('app.user_id',$1,true)",[user.id]);await c.query("SELECT set_config('app.is_super_admin','false',true)");
  const r=await c.query(`SELECT p.id,p.title,p.description,p.location_text,p.state_name,p.district,p.geo_scope,p.radius_km,p.visibility_tier,p.status,p.expires_at,p.created_at,c.name AS category_name,s.name AS subcategory_name
  FROM requirement_posts p JOIN marketplace_categories c ON c.id=p.category_id LEFT JOIN marketplace_subcategories s ON s.id=p.subcategory_id
- WHERE p.owner_user_id=$1 OR EXISTS(SELECT 1 FROM notifications n WHERE n.requirement_post_id=p.id AND n.recipient_user_id=$1)
+ WHERE (p.owner_user_id=$1 OR EXISTS(SELECT 1 FROM notifications n WHERE n.requirement_post_id=p.id AND n.recipient_user_id=$1))
+ AND (p.visibility_tier='BASIC' OR p.owner_user_id=$1 OR EXISTS(
+   SELECT 1 FROM member_subscriptions ms JOIN membership_plans mp ON mp.id=ms.plan_id
+   WHERE ms.user_id=$1 AND ms.status='ACTIVE' AND mp.is_active AND mp.is_premium
+    AND ms.starts_at<=now() AND (ms.ends_at IS NULL OR ms.ends_at>now())
+ ))
  ORDER BY p.created_at DESC LIMIT 100`,[user.id]);
  await c.query("COMMIT");return NextResponse.json({items:r.rows},{headers:{"Cache-Control":"no-store"}});
  }catch{await c.query("ROLLBACK");return NextResponse.json({error:"Requirements अभी उपलब्ध नहीं हैं।"},{status:503});}finally{c.release();}
