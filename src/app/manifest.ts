@@ -1,0 +1,2 @@
+import type {MetadataRoute} from "next";
+export default function manifest():MetadataRoute.Manifest{return {name:"SITE SEVA",short_name:"SITE SEVA",description:"India's construction marketplace for machinery, materials, manpower and transport services.",start_url:"/",display:"standalone",background_color:"#f4f7fb",theme_color:"#102641",orientation:"portrait",categories:["business","shopping","productivity"]};}
