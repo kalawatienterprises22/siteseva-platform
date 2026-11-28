@@ -48,7 +48,7 @@ export async function POST(request:NextRequest){
   await c.query("SELECT set_config('app.user_id',$1,true)",[user.id]);
   // This trusted server-side matching transaction uses the admin RLS context only after authenticating the poster.
   await c.query("SELECT set_config('app.is_super_admin','true',true)");
-  const cat=await c.query(`SELECT c.id,s.id AS subcategory_id,st.id AS service_type_id
+  const cat=await c.query(`SELECT c.id,c.name AS category_name,s.id AS subcategory_id,s.name AS subcategory_name,st.id AS service_type_id,st.name AS service_type_name
     FROM marketplace_categories c
     LEFT JOIN marketplace_subcategories s ON s.id=$2 AND s.category_id=c.id
     LEFT JOIN marketplace_service_types st ON st.id=$3 AND st.subcategory_id=s.id
@@ -75,6 +75,8 @@ export async function POST(request:NextRequest){
     AND (mcs.subcategory_id IS NULL OR mcs.subcategory_id=$2)
     AND (mcs.service_type_id IS NULL OR mcs.service_type_id=$3)
     AND mcs.user_id<>$4
+    AND (SELECT count(*) FROM notifications recent WHERE recent.recipient_user_id=u.id AND recent.created_at>now()-interval '1 hour')<20
+    AND (SELECT count(*) FROM notifications recent WHERE recent.recipient_user_id=u.id AND recent.created_at>now()-interval '1 day')<100
     AND (
       ($5='RADIUS' AND EXISTS(SELECT 1 FROM member_service_areas a WHERE a.user_id=u.id AND a.is_active AND a.center_lat IS NOT NULL AND a.center_lon IS NOT NULL
        AND 6371*2*asin(sqrt(least(1,power(sin(radians(a.center_lat-$6)/2),2)+cos(radians($6))*cos(radians(a.center_lat))*power(sin(radians(a.center_lon-$7)/2),2)))) <= $8))
@@ -122,7 +124,7 @@ export async function POST(request:NextRequest){
   )
   SELECT (SELECT count(*)::int FROM candidates) AS matching_members,
          (SELECT count(DISTINCT notification_id)::int FROM queued) AS notifications_queued`,
-  [d.categoryId,d.subcategoryId??null,d.serviceTypeId??null,user.id,d.geoScope,d.latitude,d.longitude,d.radiusKm??0,d.stateCode.toUpperCase(),d.stateName,d.geoScope==="MULTI_STATE"?d.targetStates:[],d.visibilityTier,postId,d.title,`${d.categoryId} · ${d.locationText}`,d.district??null]);
+  [d.categoryId,d.subcategoryId??null,d.serviceTypeId??null,user.id,d.geoScope,d.latitude,d.longitude,d.radiusKm??0,d.stateCode.toUpperCase(),d.stateName,d.geoScope==="MULTI_STATE"?d.targetStates:[],d.visibilityTier,postId,d.title,`${cat.rows[0].category_name}${cat.rows[0].subcategory_name ? " · "+cat.rows[0].subcategory_name : ""}${cat.rows[0].service_type_name ? " · "+cat.rows[0].service_type_name : ""} · ${d.locationText}`,d.district??null]);
   await c.query("COMMIT");
   const dispatchSecret=process.env.NOTIFICATION_CRON_SECRET;
   if(dispatchSecret){const dispatchUrl=new URL("/api/notifications/dispatch",request.url);after(async()=>{try{await fetch(dispatchUrl,{method:"POST",headers:{authorization:`Bearer ${dispatchSecret}`}});}catch{}});}
