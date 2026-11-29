@@ -4,7 +4,7 @@ import {createHash,createHmac} from "node:crypto";
 const bucket="siteseva-daily-report-evidence";
 function sha256(value:Buffer|string){return createHash("sha256").update(value).digest("hex");}
 function hmac(key:Buffer|string,value:string){return createHmac("sha256",key).update(value).digest();}
-export async function neonObjectRequest(method:"PUT"|"GET",key:string,body?:Buffer,contentType?:string){
+export async function neonObjectRequest(method:"PUT"|"GET"|"DELETE",key:string,body?:Buffer,contentType?:string){
  const access=process.env.AWS_ACCESS_KEY_ID,secret=process.env.AWS_SECRET_ACCESS_KEY,endpoint=process.env.AWS_ENDPOINT_URL_S3,region=process.env.AWS_REGION;
  if(!access||!secret||!endpoint||!region)throw new Error("Preview object storage is not configured");
  const base=new URL(endpoint),encodedKey=key.split("/").map(encodeURIComponent).join("/");
