@@ -40,8 +40,7 @@ WITH CHECK (
  created_by=NULLIF(current_setting('app.user_id',true),'')::uuid
  AND status='PENDING' AND responded_by IS NULL AND responded_at IS NULL
  AND EXISTS (SELECT 1 FROM public.machine_assignments a WHERE a.id=assignment_id
-  AND ((payer_side='OWNER' AND a.owner_user_id=created_by)
-   OR (payer_side='CONTRACTOR' AND EXISTS (SELECT 1 FROM public.app_org_memberships m WHERE m.organization_id=a.contractor_organization_id AND m.user_id=created_by AND m.membership_status='ACTIVE'))))
+  AND (a.owner_user_id=created_by OR EXISTS (SELECT 1 FROM public.app_org_memberships m WHERE m.organization_id=a.contractor_organization_id AND m.user_id=created_by AND m.membership_status='ACTIVE')))
 );
 DROP POLICY IF EXISTS machine_ledger_counterparty_decision ON public.machine_ledger_entries;
 CREATE POLICY machine_ledger_counterparty_decision ON public.machine_ledger_entries FOR UPDATE TO siteseva_app
