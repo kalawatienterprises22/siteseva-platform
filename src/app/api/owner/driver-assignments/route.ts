@@ -28,8 +28,8 @@ export async function GET(){
 export async function POST(request:NextRequest){
  if(!sameOrigin(request))return NextResponse.json({error:"अनुरोध की पुष्टि नहीं हो सकी।"},{status:403});
  const user=await getCurrentUser();if(!user)return NextResponse.json({error:"लॉगिन जरूरी है।"},{status:401});
- const body=await request.json().catch(()=>null);
- const action=(body as any)?.action;
+ const body: unknown = await request.json().catch(()=>null);
+ const action = typeof body === "object" && body !== null && "action" in body && typeof body.action === "string" ? body.action : "";
  const parsed=action==="REQUEST"?requestSchema.safeParse(body):decisionSchema.safeParse(body);
  if(!parsed.success)return NextResponse.json({error:parsed.error.issues[0]?.message||"जानकारी जाँचें।"},{status:400});
  const c=await getDb().connect();
