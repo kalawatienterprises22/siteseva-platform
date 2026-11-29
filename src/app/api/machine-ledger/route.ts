@@ -12,7 +12,7 @@ const createSchema=z.object({
  entryDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
  description:z.string().trim().max(500).default("")
 });
-const decisionSchema=z.object({entryId:z.string().uuid(),decision:z.enum(["CONFIRMED","DISPUTED"]),note:z.string().trim().max(500).default("")});
+const decisionSchema=z.object({entryId:z.string().uuid(),decision:z.enum(["CONFIRMED","DISPUTED"]),note:z.string().trim().max(500).default("")}).superRefine((v,ctx)=>{if(v.decision==="DISPUTED"&&v.note.length<3)ctx.addIssue({code:"custom",message:"विवाद का कारण कम से कम 3 अक्षर लिखें।",path:["note"]});});
 export async function GET(){
  const user=await getCurrentUser();if(!user)return NextResponse.json({error:"लॉगिन जरूरी है।"},{status:401});
  if(!user.roles.some(r=>["MACHINE_OWNER","CONTRACTOR"].includes(r)))return NextResponse.json({error:"अनुमति नहीं है।"},{status:403});
