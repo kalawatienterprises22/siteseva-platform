@@ -19,6 +19,32 @@ function sameOrigin(request: NextRequest) {
   try { return new URL(origin).host === host; } catch { return false; }
 }
 
+export async function GET(request: NextRequest) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "लॉगिन जरूरी है।" }, { status: 401 });
+  if (!user.roles.includes("CONTRACTOR") && !user.roles.includes("SITE_SUPERVISOR")) {
+    return NextResponse.json({ error: "यह जानकारी केवल Contractor और Supervisor के लिए है।" }, { status: 403 });
+  }
+  const client = await getDb().connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT set_config('app.user_id',$1,true)", [user.id]);
+    await client.query("SELECT set_config('app.is_super_admin','false',true)");
+    const result = await client.query<{ data: Record<string, unknown> }>(
+      "SELECT app_list_supervisor_assignments() AS data",
+    );
+    await client.query("COMMIT");
+    return NextResponse.json(result.rows[0]?.data ?? { assignments: [], supervisors: [], requests: [] }, {
+      headers: { "Cache-Control": "no-store" },
+    });
+  } catch {
+    await client.query("ROLLBACK");
+    return NextResponse.json({ error: "Supervisor कार्यक्षेत्र का डेटा उपलब्ध नहीं है।" }, { status: 503 });
+  } finally {
+    client.release();
+  }
+}
+
 export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   const user = await getCurrentUser();
