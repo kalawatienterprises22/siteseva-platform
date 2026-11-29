@@ -15,6 +15,7 @@ function approvedDriverReportCte(scope:"owner"|"contractor"){
           COALESCE(r.entry_type,e.entry_type) AS entry_type,
           COALESCE(r.entry_at,e.entry_at) AS entry_at,
           COALESCE(r.numeric_value,e.numeric_value) AS numeric_value,
+          COALESCE(r.notes,e.notes) AS notes,
           (COALESCE(r.entry_at,e.entry_at) AT TIME ZONE 'Asia/Kolkata')::date AS local_date
    FROM driver_activity_entries e
    JOIN machine_assignments a ON a.id=e.assignment_id
