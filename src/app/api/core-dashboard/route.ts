@@ -12,12 +12,13 @@ export async function GET(request:NextRequest){
  try{
   await c.query("BEGIN"); await c.query("SELECT set_config('app.user_id',$1,true)",[user.id]);
   if(view==="owner"){
-   const [machines,assignments,logs]=await Promise.all([
+   const [machines,assignments,logs,driverReports]=await Promise.all([
     c.query("SELECT id,title,category,make,model,location_text,daily_rate,hourly_rate,status,availability_status,created_at FROM marketplace_listings WHERE owner_user_id=$1 ORDER BY created_at DESC LIMIT 100",[user.id]),
     c.query("SELECT a.id,a.site_name,a.site_location,a.status,a.starts_at,l.title AS machine_title,u.display_name AS driver_name FROM machine_assignments a JOIN marketplace_listings l ON l.id=a.machine_listing_id LEFT JOIN app_users u ON u.id=a.driver_user_id WHERE a.owner_user_id=$1 ORDER BY a.starts_at DESC LIMIT 100",[user.id]),
-    c.query("SELECT w.id,w.work_date,w.running_hours,w.diesel_litres,w.breakdown_hours,w.approval_status,l.title AS machine_title FROM work_logs w LEFT JOIN marketplace_listings l ON l.id=w.equipment_listing_id WHERE l.owner_user_id=$1 ORDER BY w.work_date DESC LIMIT 30",[user.id])
+    c.query("SELECT w.id,w.work_date,w.running_hours,w.diesel_litres,w.breakdown_hours,w.approval_status,l.title AS machine_title FROM work_logs w LEFT JOIN marketplace_listings l ON l.id=w.equipment_listing_id WHERE l.owner_user_id=$1 ORDER BY w.work_date DESC LIMIT 30",[user.id]),
+    c.query("SELECT e.id,e.assignment_id,e.approval_status AS original_status,COALESCE(r.status,e.approval_status) AS approval_status,COALESCE(r.entry_type,e.entry_type) AS entry_type,COALESCE(r.entry_at,e.entry_at) AS entry_at,COALESCE(r.numeric_value,e.numeric_value) AS numeric_value,COALESCE(r.notes,e.notes) AS notes,COALESCE(r.review_note,e.review_note) AS review_note,COALESCE(r.revision_no,1) AS revision_no,r.reviewed_at,a.site_name,a.site_location,l.title AS machine_title,u.display_name AS driver_name FROM driver_activity_entries e JOIN machine_assignments a ON a.id=e.assignment_id JOIN marketplace_listings l ON l.id=a.machine_listing_id LEFT JOIN app_users u ON u.id=e.driver_user_id LEFT JOIN LATERAL (SELECT rr.* FROM driver_activity_entry_revisions rr WHERE rr.entry_id=e.id ORDER BY rr.revision_no DESC LIMIT 1) r ON true WHERE a.owner_user_id=$1 ORDER BY COALESCE(r.entry_at,e.entry_at) DESC LIMIT 100",[user.id])
    ]);
-   await c.query("COMMIT"); return NextResponse.json({machines:machines.rows,assignments:assignments.rows,workLogs:logs.rows},{headers:{"Cache-Control":"no-store"}});
+   await c.query("COMMIT"); return NextResponse.json({machines:machines.rows,assignments:assignments.rows,workLogs:logs.rows,driverReports:driverReports.rows},{headers:{"Cache-Control":"no-store"}});
   }
   if(view==="contractor"){
    const [assignments,tenders,logs]=await Promise.all([
