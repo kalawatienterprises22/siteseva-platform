@@ -43,7 +43,7 @@ export function CoreDashboardPanel({view,displayName,organizationId}:{view:View;
   const draft:DriverOfflineDraft={id:crypto.randomUUID(),payload,photos,savedAt:new Date().toISOString()};
   try{
    if(!navigator.onLine){await saveDriverOfflineDraft(draft);setOfflineCount(v=>v+1);setMessage("रिपोर्ट और फोटो मोबाइल में सुरक्षित हैं। Internet आते ही Sync होगी।");form.reset();return;}
-   await sendDailyDraft(draft);setMessage("रिपोर्ट और फोटो Supervisor की मंजूरी के लिए भेज दी गई हैं।");form.reset();await load();
+   await sendDailyDraft(draft);await deleteDriverOfflineDraft(draft.id);setOfflineCount(v=>Math.max(0,v-1));setMessage("रिपोर्ट और फोटो Supervisor की मंजूरी के लिए भेज दी गई हैं।");form.reset();await load();
   }catch(err){
    if(!navigator.onLine||err instanceof TypeError){try{await saveDriverOfflineDraft(draft);setOfflineCount(v=>v+1);setMessage("नेटवर्क नहीं मिला। रिपोर्ट और फोटो Offline सुरक्षित हैं; Internet आने पर Sync होंगी।");form.reset();return;}catch(saveError){setError(saveError instanceof Error?saveError.message:"Offline Draft सुरक्षित नहीं हो सका।");}}
    else setError(err instanceof Error?err.message:"रिपोर्ट जमा नहीं हुई।");
