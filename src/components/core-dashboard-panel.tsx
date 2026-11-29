@@ -22,13 +22,17 @@ export function CoreDashboardPanel({view,displayName,organizationId}:{view:View;
  async function load(){setLoading(true);setError("");try{const [r,n]=await Promise.all([fetch("/api/core-dashboard?view="+view,{cache:"no-store"}),fetch("/api/notifications",{cache:"no-store"})]);const d=await r.json(),nd=await n.json();if(!r.ok)throw new Error(d.error||"डेटा नहीं मिला");setData(d);if(n.ok)setUnreadCount(Number(nd.unreadCount||0));}catch(e){setError(e instanceof Error?e.message:"डेटा नहीं मिला");}finally{setLoading(false);}}
  useEffect(()=>{load();},[view]);
  async function sendDailyDraft(draft:DriverOfflineDraft){
-  const evidenceIds:string[]=[];
-  for(const photo of draft.photos){
+  const evidenceIds=[...(draft.evidenceIds||[])];
+  for(let i=0;i<draft.photos.length;i++){
+   if(evidenceIds[i])continue;
+   const photo=draft.photos[i];
    const fd=new FormData();fd.append("assignmentId",String(draft.payload.assignmentId));fd.append("workDate",String((draft.payload.dailyReport as Record<string,unknown>)?.workDate||""));fd.append("photo",photo.blob,photo.name);
    const upload=await fetch("/api/driver/evidence",{method:"POST",body:fd,credentials:"same-origin"});
-   const uploaded=await upload.json();if(!upload.ok)throw new Error(uploaded.error||"फोटो अपलोड नहीं हुई।");evidenceIds.push(String(uploaded.evidence.id));
+   const uploaded=await upload.json();if(!upload.ok)throw new Error(uploaded.error||"फोटो अपलोड नहीं हुई।");
+   evidenceIds[i]=String(uploaded.evidence.id);
+   await saveDriverOfflineDraft({...draft,evidenceIds});
   }
-  const response=await fetch("/api/driver/entries",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({...draft.payload,evidenceIds})});
+  const response=await fetch("/api/driver/entries",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({...draft.payload,submissionId:draft.id,evidenceIds})});
   const result=await response.json();if(!response.ok)throw new Error(result.error||"रिपोर्ट जमा नहीं हुई।");
  }
  async function driverSubmit(e:FormEvent<HTMLFormElement>){
