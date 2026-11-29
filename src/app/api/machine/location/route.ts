@@ -1,5 +1,6 @@
 import {NextRequest,NextResponse} from "next/server";
 import {z} from "zod";
+import type {PoolClient} from "pg";
 import {getCurrentUser} from "@/lib/auth";
 import {getDb} from "@/lib/db";
 export const runtime="nodejs";
@@ -13,7 +14,7 @@ const bodySchema=z.object({
  accuracyM:z.number().min(0).max(10000).optional()
 }).superRefine((v,c)=>{if(v.action==="UPDATE"&&(v.latitude===undefined||v.longitude===undefined||v.accuracyM===undefined))c.addIssue({code:"custom",message:"Location coordinates और accuracy जरूरी हैं।"});});
 function sameOrigin(r:NextRequest){const o=r.headers.get("origin"),h=r.headers.get("host");if(!o||!h)return false;try{return new URL(o).host===h;}catch{return false;}}
-async function context(c:any,userId:string,isAdmin:boolean){await c.query("SELECT set_config('app.user_id',$1,true),set_config('app.is_super_admin',$2,true)",[userId,isAdmin?"true":"false"]);}
+async function context(c:PoolClient,userId:string,isAdmin:boolean){await c.query("SELECT set_config('app.user_id',$1,true),set_config('app.is_super_admin',$2,true)",[userId,isAdmin?"true":"false"]);}
 export async function GET(){
  const user=await getCurrentUser();if(!user)return NextResponse.json({error:"लॉगिन जरूरी है।"},{status:401});
  const c=await getDb().connect();
