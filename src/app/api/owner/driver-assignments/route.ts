@@ -15,7 +15,8 @@ export async function GET(){
  try{
   await c.query("BEGIN");await c.query("SELECT set_config('app.user_id',$1,true)",[user.id]);await c.query("SELECT set_config('app.is_super_admin','false',true)");
   const requests=await c.query("SELECT * FROM app_list_machine_driver_requests()");
-  let listings:any[]=[];let drivers:any[]=[];
+  let listings: {id:string;title:string;category:string;make:string|null;model:string|null;location_text:string}[]=[];
+  let drivers: {driver_user_id:string;display_name:string;full_name:string|null;worker_type:string|null;experience_years:number|null;skills:string[]|null;service_area:string|null;verification_status:string|null}[]=[];
   if(owner){
    const l=await c.query("SELECT id,title,category,make,model,location_text FROM marketplace_listings WHERE owner_user_id=$1 AND status='APPROVED' AND listing_type='RENT' ORDER BY created_at DESC LIMIT 100",[user.id]);
    const d=await c.query("SELECT * FROM app_list_assignable_drivers()");
@@ -34,7 +35,7 @@ export async function POST(request:NextRequest){
  const c=await getDb().connect();
  try{
   await c.query("BEGIN");await c.query("SELECT set_config('app.user_id',$1,true)",[user.id]);await c.query("SELECT set_config('app.is_super_admin','false',true)");
-  if(action==="REQUEST"){
+  if(action === "REQUEST"){
    if(!user.roles.includes("MACHINE_OWNER")){await c.query("ROLLBACK");return NextResponse.json({error:"केवल मशीन मालिक Driver Request भेज सकता है।"},{status:403});}
    const d=parsed.data as z.infer<typeof requestSchema>;
    const result=await c.query("SELECT app_create_machine_driver_request($1,$2,$3,$4,$5,$6) AS request_id",[d.listingId,d.driverUserId,d.siteName,d.siteLocation,d.startsAt?new Date(d.startsAt):new Date(),d.endsAt?new Date(d.endsAt):null]);
