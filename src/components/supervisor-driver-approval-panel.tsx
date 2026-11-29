@@ -13,6 +13,7 @@ type Entry = {
   site_location: string;
   machine_title: string;
   driver_name: string;
+  revision_no: number;
 };
 
 const labels: Record<string, string> = {
@@ -81,7 +82,7 @@ export function SupervisorDriverApprovalPanel() {
           <h3>{entry.machine_title} · {entry.site_name}</h3>
           <p>{entry.site_location} · Driver: {entry.driver_name}</p>
           <p><strong>{labels[entry.entry_type] || entry.entry_type}</strong>{entry.numeric_value !== null ? " · " + Number(entry.numeric_value).toLocaleString("en-IN") : ""}</p>
-          <small>{new Date(entry.entry_at).toLocaleString("hi-IN")}</small>
+          <small>{new Date(entry.entry_at).toLocaleString("hi-IN")} · Revision {entry.revision_no}</small>
           {entry.notes ? <p>{entry.notes}</p> : null}
         </div>
         <div className="login-form">
