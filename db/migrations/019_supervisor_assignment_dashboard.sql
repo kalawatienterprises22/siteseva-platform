@@ -52,6 +52,12 @@ BEGIN
       JOIN marketplace_listings l ON l.id=a.machine_listing_id
       JOIN app_org_memberships m ON m.organization_id=a.contractor_organization_id
         AND m.user_id=v_actor AND m.membership_status='ACTIVE'
+      AND a.contractor_organization_id IN (
+        SELECT ur.organization_id FROM app_user_roles ur
+        JOIN app_roles r ON r.id=ur.role_id AND r.role_key='CONTRACTOR'
+        JOIN app_org_memberships cm ON cm.user_id=ur.user_id AND cm.organization_id=ur.organization_id AND cm.membership_status='ACTIVE'
+        WHERE ur.user_id=v_actor
+      )
       LEFT JOIN app_users su ON su.id=a.supervisor_user_id
       WHERE a.status IN ('ACTIVE','PLANNED')
     ), '[]'::jsonb) ELSE '[]'::jsonb END,
@@ -98,6 +104,12 @@ BEGIN
         JOIN marketplace_listings l ON l.id=a.machine_listing_id
         JOIN app_org_memberships m ON m.organization_id=q.contractor_organization_id
           AND m.user_id=v_actor AND m.membership_status='ACTIVE'
+        AND q.contractor_organization_id IN (
+          SELECT ur.organization_id FROM app_user_roles ur
+          JOIN app_roles r ON r.id=ur.role_id AND r.role_key='CONTRACTOR'
+          JOIN app_org_memberships cm ON cm.user_id=ur.user_id AND cm.organization_id=ur.organization_id AND cm.membership_status='ACTIVE'
+          WHERE ur.user_id=v_actor
+        )
         LEFT JOIN app_users u ON u.id=q.supervisor_user_id
         WHERE q.created_at > now() - interval '90 days'
       ), '[]'::jsonb)
