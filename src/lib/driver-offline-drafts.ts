@@ -3,6 +3,7 @@ export type DriverOfflineDraft = {
  id:string;
  payload:Record<string,unknown>;
  photos:Array<{name:string;type:string;blob:Blob}>;
+ evidenceIds?:string[];
  savedAt:string;
 };
 const DB_NAME="siteseva-driver-offline",STORE="daily-report-drafts";
