@@ -1,26 +1,53 @@
 import "server-only";
-import {createHash,createHmac} from "node:crypto";
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
 
-const bucket="siteseva-daily-report-evidence";
-function sha256(value:Buffer|string){return createHash("sha256").update(value).digest("hex");}
-function hmac(key:Buffer|string,value:string){return createHmac("sha256",key).update(value).digest();}
-export async function neonObjectRequest(method:"PUT"|"GET"|"DELETE",key:string,body?:Buffer,contentType?:string){
- const access=process.env.AWS_ACCESS_KEY_ID,secret=process.env.AWS_SECRET_ACCESS_KEY,endpoint=process.env.AWS_ENDPOINT_URL_S3,region=process.env.AWS_REGION;
- if(!access||!secret||!endpoint||!region)throw new Error("Preview object storage is not configured");
- const base=new URL(endpoint),encodedKey=key.split("/").map(encodeURIComponent).join("/");
- const path=`/${bucket}/${encodedKey}`,url=new URL(path,base.origin),host=url.host;
- const now=new Date(),amzDate=now.toISOString().replace(/[:-]|\.\d{3}/g,""),date=amzDate.slice(0,8);
- const payloadHash=sha256(body??Buffer.alloc(0));
- const headers:Record<string,string>={"host":host,"x-amz-content-sha256":payloadHash,"x-amz-date":amzDate};
- if(contentType)headers["content-type"]=contentType;
- const signedHeaders=Object.keys(headers).sort().join(";");
- const canonicalHeaders=Object.keys(headers).sort().map(k=>k+":"+headers[k].trim()+"\n").join("");
- const canonicalRequest=[method,path,"",canonicalHeaders,signedHeaders,payloadHash].join("\n");
- const scope=`${date}/${region}/s3/aws4_request`;
- const stringToSign=["AWS4-HMAC-SHA256",amzDate,scope,sha256(canonicalRequest)].join("\n");
- const kDate=hmac("AWS4"+secret,date),kRegion=hmac(kDate,region),kService=hmac(kRegion,"s3"),kSigning=hmac(kService,"aws4_request");
- const signature=createHmac("sha256",kSigning).update(stringToSign).digest("hex");
- headers.authorization=`AWS4-HMAC-SHA256 Credential=${access}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
- const response=await fetch(url,{method,headers,body:method==="PUT"?new Uint8Array(body??Buffer.alloc(0)):undefined,cache:"no-store"});
- return response;
+const BUCKET = "siteseva-daily-report-evidence";
+
+// Neon injects the AWS_* credentials and endpoint for this branch.
+// Neon requires path-style S3 addressing.
+function getStorageClient() {
+  return new S3Client({ forcePathStyle: true });
+}
+
+export async function neonObjectRequest(
+  method: "PUT" | "GET" | "DELETE",
+  key: string,
+  body?: Buffer,
+  contentType?: string,
+): Promise<Response> {
+  const client = getStorageClient();
+  try {
+    if (method === "PUT") {
+      await client.send(new PutObjectCommand({
+        Bucket: BUCKET,
+        Key: key,
+        Body: body,
+        ContentType: contentType,
+      }));
+      return new Response(null, { status: 200 });
+    }
+    if (method === "DELETE") {
+      await client.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: key }));
+      return new Response(null, { status: 204 });
+    }
+    const result = await client.send(new GetObjectCommand({ Bucket: BUCKET, Key: key }));
+    if (!result.Body) return new Response(null, { status: 404 });
+    const bytes = await result.Body.transformToByteArray();
+    return new Response(Buffer.from(bytes), {
+      status: 200,
+      headers: result.ContentType ? { "Content-Type": result.ContentType } : undefined,
+    });
+  } catch (error) {
+    const status = typeof error === "object" && error !== null && "$metadata" in error
+      ? Number((error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode)
+      : 503;
+    return new Response(null, { status: status >= 400 && status <= 599 ? status : 503 });
+  } finally {
+    client.destroy();
+  }
 }
