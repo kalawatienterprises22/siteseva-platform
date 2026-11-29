@@ -38,12 +38,13 @@ export async function PATCH(request:NextRequest){
  const d=parsed.data,c=await getDb().connect();
  try{
   await c.query("BEGIN");await c.query("SELECT set_config('app.user_id',$1,true)",[user.id]);await c.query("SELECT set_config('app.is_super_admin','false',true)");
-  const parent=await c.query(`SELECT e.id,e.entry_at,e.approval_status,a.id AS assignment_id,
+  const parent=await c.query(`SELECT e.id,e.entry_at,(e.entry_at AT TIME ZONE 'Asia/Kolkata')::date::text AS work_date,e.approval_status,a.id AS assignment_id,
     COALESCE((SELECT r.status FROM driver_activity_entry_revisions r WHERE r.entry_id=e.id ORDER BY r.revision_no DESC LIMIT 1),e.approval_status) AS latest_status
     FROM driver_activity_entries e JOIN machine_assignments a ON a.id=e.assignment_id
     WHERE e.id=$1 AND e.driver_user_id=$2 AND a.driver_user_id=$2 AND a.status='ACTIVE'
     FOR UPDATE OF e`,[d.entryId,user.id]);
   if(!parent.rowCount||!["CORRECTION_REQUESTED","REJECTED"].includes(parent.rows[0].latest_status)){await c.query("ROLLBACK");return NextResponse.json({error:"यह रिपोर्ट सुधार के लिए उपलब्ध नहीं है या Assignment सक्रिय नहीं है।"},{status:409});}
+  if(d.entryType==="DAILY_REPORT"&&d.dailyReport&&d.dailyReport.workDate!==parent.rows[0].work_date){await c.query("ROLLBACK");return NextResponse.json({error:"Daily Report की मूल तारीख नहीं बदली जा सकती।"},{status:400});}
   let numericValue=d.numericValue??null;let entryNotes=d.notes;if(d.entryType==="DAILY_REPORT"&&d.dailyReport){numericValue=d.dailyReport.runningHours;entryNotes=JSON.stringify({reportType:"DAILY_REPORT",workDate:d.dailyReport.workDate,meterStart:d.dailyReport.meterStart,meterEnd:d.dailyReport.meterEnd,runningHours:d.dailyReport.runningHours,dieselLitres:d.dailyReport.dieselLitres,breakdownHours:d.dailyReport.breakdownHours,remarks:d.dailyReport.remarks});}
   const next=await c.query("SELECT COALESCE(MAX(revision_no),0)+1 AS revision_no FROM driver_activity_entry_revisions WHERE entry_id=$1",[d.entryId]);
   const revisionNo=Number(next.rows[0].revision_no);
