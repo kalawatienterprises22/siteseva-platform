@@ -52,7 +52,7 @@ export async function POST(request:NextRequest){
   const x=create.data;
   const allowed=await c.query(`SELECT 1 FROM machine_assignments a WHERE a.id=$1 AND
    ((a.owner_user_id=$2 AND $3='OWNER') OR
-    (a.contractor_organization_id IN (SELECT organization_id FROM app_org_memberships WHERE user_id=$2 AND membership_status='ACTIVE') AND $3='CONTRACTOR'))`,[x.assignmentId,user.id,x.payerSide]);
+    (a.contractor_organization_id IN (SELECT organization_id FROM app_org_memberships WHERE user_id=$2 AND membership_status='ACTIVE') AND $3='CONTRACTOR'))`,[x.assignmentId,user.id]);
   if(!allowed.rowCount){await c.query("ROLLBACK");return NextResponse.json({error:"इस Assignment में यह हिसाब दर्ज करने की अनुमति नहीं है।"},{status:403});}
   const q=await c.query(`INSERT INTO machine_ledger_entries(assignment_id,created_by,entry_type,payer_side,amount,entry_date,description)
    VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id`,[x.assignmentId,user.id,x.entryType,x.payerSide,x.amount,x.entryDate,x.description]);
