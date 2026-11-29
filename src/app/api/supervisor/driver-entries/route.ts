@@ -66,6 +66,16 @@ export async function POST(request:NextRequest){
   if(!revision.rowCount){await client.query("ROLLBACK");return NextResponse.json({error:"यह रिपोर्ट आपकी Active नियुक्त साइट की नहीं है या पहले ही देखी जा चुकी है।"},{status:409});}
   await client.query("UPDATE driver_activity_entries SET approval_status=$1,reviewed_by=$2,reviewed_at=now(),review_note=$3 WHERE id=$4",[status,user.id,note||null,entryId]);
   await client.query("INSERT INTO app_audit_logs(actor_user_id,actor_role_key,action,target_type,target_id,outcome,details) VALUES($1,'SITE_SUPERVISOR',$2,'DRIVER_ACTIVITY',$3,'SUCCESS',$4::jsonb)",[user.id,`DRIVER_ENTRY_${status}`,entryId,JSON.stringify({note,revision:revision.rows[0].revision_no})]);
+  const notificationType=status==="APPROVED"?"SUPERVISOR_APPROVED":status==="REJECTED"?"SUPERVISOR_REJECTED":"SUPERVISOR_CORRECTION_REQUESTED";
+  const notificationTitle=status==="APPROVED"?"आपकी Daily Report मंजूर हुई":status==="REJECTED"?"आपकी Daily Report अस्वीकार हुई":"आपकी Daily Report में सुधार चाहिए";
+  const notificationBody=status==="APPROVED"?"Supervisor ने रिपोर्ट मंजूर कर दी है।":status==="REJECTED"?`Supervisor ने रिपोर्ट अस्वीकार की। कारण: ${note}`:`Supervisor ने रिपोर्ट में सुधार माँगा है। कारण: ${note}`;
+  await client.query(`INSERT INTO activity_notifications(assignment_id,entry_id,revision_no,recipient_user_id,actor_user_id,notification_type,title,body)
+    SELECT a.id,e.id,$1,targets.recipient_user_id,$2,$3,$4,$5
+    FROM machine_assignments a JOIN driver_activity_entries e ON e.assignment_id=a.id
+    CROSS JOIN LATERAL (VALUES(a.driver_user_id),(a.owner_user_id)) AS targets(recipient_user_id)
+    WHERE e.id=$6 AND a.supervisor_user_id=$2 AND a.status='ACTIVE'
+    ON CONFLICT(entry_id,revision_no,recipient_user_id,notification_type) DO NOTHING`,
+    [revision.rows[0].revision_no,user.id,notificationType,notificationTitle,notificationBody,entryId]);
   await client.query("COMMIT");return NextResponse.json({ok:true,revision:revision.rows[0]});
  }catch{await client.query("ROLLBACK");return NextResponse.json({error:"रिपोर्ट पर निर्णय सेव नहीं हो सका।"},{status:503});}finally{client.release();}
 }
