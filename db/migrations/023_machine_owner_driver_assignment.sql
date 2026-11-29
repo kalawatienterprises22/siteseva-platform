@@ -104,3 +104,26 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.app_list_assignable_drivers() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.app_list_assignable_drivers() TO siteseva_app;
+
+CREATE OR REPLACE FUNCTION public.app_list_machine_driver_requests()
+RETURNS TABLE(id uuid,machine_listing_id uuid,owner_user_id uuid,driver_user_id uuid,site_name text,site_location text,starts_at timestamptz,ends_at timestamptz,status text,decision_note text,created_at timestamptz,machine_title text,owner_name text,driver_name text)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $$
+DECLARE v_actor uuid;
+BEGIN
+ v_actor := NULLIF(current_setting('app.user_id',true),'')::uuid;
+ IF v_actor IS NULL OR NOT EXISTS (SELECT 1 FROM public.app_users u WHERE u.id=v_actor AND u.status='ACTIVE') THEN RAISE EXCEPTION 'ACTOR_NOT_ACTIVE'; END IF;
+ IF NOT EXISTS (SELECT 1 FROM public.app_user_roles ur JOIN public.app_roles r ON r.id=ur.role_id WHERE ur.user_id=v_actor AND r.role_key IN ('MACHINE_OWNER','DRIVER')) THEN RAISE EXCEPTION 'ROLE_NOT_ALLOWED'; END IF;
+ RETURN QUERY
+ SELECT q.id,q.machine_listing_id,q.owner_user_id,q.driver_user_id,q.site_name,q.site_location,q.starts_at,q.ends_at,q.status,q.decision_note,q.created_at,l.title,
+        COALESCE(ow.display_name,'मशीन मालिक'),
+        COALESCE(wp.full_name,du.display_name,'Driver')
+ FROM public.machine_driver_assignment_requests q
+ JOIN public.marketplace_listings l ON l.id=q.machine_listing_id
+ JOIN public.app_users ow ON ow.id=q.owner_user_id
+ JOIN public.app_users du ON du.id=q.driver_user_id
+ LEFT JOIN public.worker_profiles wp ON wp.user_id=du.id
+ WHERE q.owner_user_id=v_actor OR q.driver_user_id=v_actor
+ ORDER BY q.created_at DESC LIMIT 100;
+END $$;
+REVOKE ALL ON FUNCTION public.app_list_machine_driver_requests() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.app_list_machine_driver_requests() TO siteseva_app;
