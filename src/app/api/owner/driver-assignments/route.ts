@@ -14,14 +14,13 @@ export async function GET(){
  const c=await getDb().connect();
  try{
   await c.query("BEGIN");await c.query("SELECT set_config('app.user_id',$1,true)",[user.id]);await c.query("SELECT set_config('app.is_super_admin','false',true)");
-  const requests=await c.query(`SELECT q.id,q.machine_listing_id,q.owner_user_id,q.driver_user_id,q.site_name,q.site_location,q.starts_at,q.ends_at,q.status,q.decision_note,q.created_at,l.title AS machine_title,CASE WHEN $2::boolean THEN COALESCE(ow.display_name,'मशीन मालिक') ELSE NULL END AS owner_name,CASE WHEN $2::boolean THEN COALESCE(wp.full_name,du.display_name) ELSE NULL END AS driver_name
-   FROM machine_driver_assignment_requests q JOIN marketplace_listings l ON l.id=q.machine_listing_id LEFT JOIN app_users ow ON ow.id=q.owner_user_id LEFT JOIN app_users du ON du.id=q.driver_user_id LEFT JOIN worker_profiles wp ON wp.user_id=du.id
-   WHERE ($1::uuid=q.owner_user_id OR $1::uuid=q.driver_user_id) ORDER BY q.created_at DESC LIMIT 100`,[user.id,owner]);
+  const requests=await c.query("SELECT * FROM app_list_machine_driver_requests()");
   let listings:any[]=[];let drivers:any[]=[];
-  if(owner){const [l,d]=await Promise.all([
-   c.query("SELECT id,title,category,make,model,location_text FROM marketplace_listings WHERE owner_user_id=$1 AND status='APPROVED' AND listing_type='RENT' ORDER BY created_at DESC LIMIT 100",[user.id]),
-   c.query("SELECT * FROM app_list_assignable_drivers()")
-  ]);listings=l.rows;drivers=d.rows;}
+  if(owner){
+   const l=await c.query("SELECT id,title,category,make,model,location_text FROM marketplace_listings WHERE owner_user_id=$1 AND status='APPROVED' AND listing_type='RENT' ORDER BY created_at DESC LIMIT 100",[user.id]);
+   const d=await c.query("SELECT * FROM app_list_assignable_drivers()");
+   listings=l.rows;drivers=d.rows;
+  }
   await c.query("COMMIT");return NextResponse.json({requests:requests.rows,listings,drivers},{headers:{"Cache-Control":"no-store"}});
  }catch{await c.query("ROLLBACK");return NextResponse.json({error:"Assignment डेटा अभी उपलब्ध नहीं है।"},{status:503});}finally{c.release();}
 }
