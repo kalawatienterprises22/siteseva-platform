@@ -23,6 +23,7 @@ CREATE INDEX IF NOT EXISTS machine_ledger_assignment_date_idx ON public.machine_
 ALTER TABLE public.machine_ledger_entries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.machine_ledger_entries FORCE ROW LEVEL SECURITY;
 REVOKE ALL ON public.machine_ledger_entries FROM PUBLIC;
+REVOKE ALL ON public.machine_ledger_entries FROM siteseva_app;
 GRANT SELECT,INSERT ON public.machine_ledger_entries TO siteseva_app;
 GRANT UPDATE(status,response_note,responded_by,responded_at) ON public.machine_ledger_entries TO siteseva_app;
 DROP POLICY IF EXISTS machine_ledger_select_party ON public.machine_ledger_entries;
