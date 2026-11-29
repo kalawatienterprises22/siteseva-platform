@@ -5,11 +5,38 @@ import { getDb } from "@/lib/db";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const decisionSchema = z.object({entryId:z.string().uuid(),decision:z.enum(["APPROVE","REJECT","REQUEST_CORRECTION"]),note:z.string().trim().max(500).default("")}).refine(v=>v.decision==="APPROVE"||v.note.length>=3,{message:"Reject या Correction के लिए कारण कम से कम 3 अक्षर का होना चाहिए।"});
-export async function GET(){
+export async function GET(request:NextRequest){
  const user=await getCurrentUser();if(!user||!user.roles.includes("SITE_SUPERVISOR"))return NextResponse.json({error:"केवल नियुक्त Supervisor यह रिपोर्ट देख सकता है।"},{status:403});
  const client=await getDb().connect();
  try{
   await client.query("BEGIN");await client.query("SELECT set_config('app.user_id',$1,true)",[user.id]);await client.query("SELECT set_config('app.is_super_admin','false',true)");
+  if(request.nextUrl.searchParams.get("history")==="1"){
+   const history=await client.query(`SELECT e.id,e.assignment_id,
+     a.site_name,a.site_location,a.status AS assignment_status,l.title AS machine_title,
+     u.display_name AS driver_name,
+     COALESCE(r.status,e.approval_status) AS approval_status,
+     COALESCE(r.review_note,e.review_note) AS review_note,
+     COALESCE(r.reviewed_at,e.reviewed_at) AS reviewed_at,
+     COALESCE(r.revision_no,1) AS revision_no,
+     COALESCE(r.entry_type,e.entry_type) AS entry_type,
+     COALESCE(r.entry_at,e.entry_at) AS entry_at,
+     COALESCE(r.numeric_value,e.numeric_value) AS numeric_value,
+     COALESCE(r.notes,e.notes) AS notes,
+     COALESCE((SELECT json_agg(json_build_object(
+       'revision_no',rr.revision_no,'entry_type',rr.entry_type,'entry_at',rr.entry_at,
+       'numeric_value',rr.numeric_value,'notes',rr.notes,'status',rr.status,
+       'review_note',rr.review_note,'reviewed_at',rr.reviewed_at,'created_at',rr.created_at
+     ) ORDER BY rr.revision_no) FROM driver_activity_entry_revisions rr WHERE rr.entry_id=e.id),'[]'::json) AS revisions
+     FROM driver_activity_entries e
+     JOIN machine_assignments a ON a.id=e.assignment_id
+     JOIN marketplace_listings l ON l.id=a.machine_listing_id
+     JOIN app_users u ON u.id=e.driver_user_id
+     LEFT JOIN LATERAL (SELECT rr.* FROM driver_activity_entry_revisions rr WHERE rr.entry_id=e.id ORDER BY rr.revision_no DESC LIMIT 1) r ON true
+     WHERE a.supervisor_user_id=$1
+     ORDER BY COALESCE(r.reviewed_at,e.reviewed_at,e.entry_at) DESC LIMIT 200`,[user.id]);
+   await client.query("COMMIT");
+   return NextResponse.json({entries:history.rows},{headers:{"Cache-Control":"no-store"}});
+  }
   const result=await client.query(`SELECT e.id,e.assignment_id,
     COALESCE(r.entry_type,e.entry_type) AS entry_type,COALESCE(r.entry_at,e.entry_at) AS entry_at,
     COALESCE(r.numeric_value,e.numeric_value) AS numeric_value,COALESCE(r.notes,e.notes) AS notes,
