@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
   let rows: ReportRow[] = [];
   try {
     await client.query("BEGIN");
-    await client.query("SELECT set_config('app.user_id',$1,true)", [user.id]);
+    await client.query("SELECT set_config('app.user_id',$1,true),set_config('app.is_super_admin','false',true)", [user.id]);
     const result = await client.query(`
       SELECT COALESCE(r.entry_at,e.entry_at) AS entry_at,l.title AS machine_title,
         a.site_name,a.site_location,u.display_name AS driver_name,
