@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { SiteFooter, SiteHeader, MobileNavigation } from "@/components/site-chrome";
 import { SupervisorAssignmentPanel } from "@/components/supervisor-assignment-panel";
+import { SupervisorDriverApprovalPanel } from "@/components/supervisor-driver-approval-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,7 @@ export default async function SupervisorPage() {
         <form action="/api/auth/logout" method="post"><button className="secondary" type="submit">लॉगआउट</button></form>
       </header>
       <SupervisorAssignmentPanel mode="supervisor" />
+      <SupervisorDriverApprovalPanel />
     </div>
     <SiteFooter />
     <MobileNavigation />
