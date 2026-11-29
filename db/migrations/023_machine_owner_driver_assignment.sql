@@ -83,3 +83,24 @@ REVOKE ALL ON FUNCTION public.app_create_machine_driver_request(uuid,uuid,text,t
 REVOKE ALL ON FUNCTION public.app_decide_machine_driver_request(uuid,text,text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.app_create_machine_driver_request(uuid,uuid,text,text,timestamptz,timestamptz) TO siteseva_app;
 GRANT EXECUTE ON FUNCTION public.app_decide_machine_driver_request(uuid,text,text) TO siteseva_app;
+
+CREATE OR REPLACE FUNCTION public.app_list_assignable_drivers()
+RETURNS TABLE(driver_user_id uuid,display_name text,full_name text,worker_type text,experience_years numeric,skills text[],service_area text,verification_status text)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $$
+DECLARE v_actor uuid;
+BEGIN
+ v_actor := NULLIF(current_setting('app.user_id',true),'')::uuid;
+ IF v_actor IS NULL OR NOT EXISTS (SELECT 1 FROM public.app_users u JOIN public.app_user_roles ur ON ur.user_id=u.id JOIN public.app_roles r ON r.id=ur.role_id WHERE u.id=v_actor AND u.status='ACTIVE' AND r.role_key='MACHINE_OWNER') THEN
+  RAISE EXCEPTION 'OWNER_NOT_AUTHORIZED';
+ END IF;
+ RETURN QUERY
+ SELECT u.id,u.display_name,wp.full_name,wp.worker_type,wp.experience_years,wp.skills,wp.service_area,wp.verification_status
+ FROM public.app_users u
+ JOIN public.app_user_roles ur ON ur.user_id=u.id
+ JOIN public.app_roles r ON r.id=ur.role_id AND r.role_key='DRIVER'
+ LEFT JOIN public.worker_profiles wp ON wp.user_id=u.id
+ WHERE u.status='ACTIVE' AND u.id<>v_actor
+ ORDER BY CASE WHEN wp.verification_status='VERIFIED' THEN 0 ELSE 1 END,COALESCE(wp.full_name,u.display_name);
+END $$;
+REVOKE ALL ON FUNCTION public.app_list_assignable_drivers() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.app_list_assignable_drivers() TO siteseva_app;
