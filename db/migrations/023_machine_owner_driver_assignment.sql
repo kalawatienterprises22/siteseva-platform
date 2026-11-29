@@ -42,7 +42,7 @@ BEGIN
     RAISE EXCEPTION 'INVALID_SITE';
   END IF;
   IF p_ends_at IS NOT NULL AND p_ends_at < COALESCE(p_starts_at,now()) THEN RAISE EXCEPTION 'INVALID_DATES'; END IF;
-  SELECT owner_user_id INTO v_owner FROM public.marketplace_listings WHERE id=p_listing_id AND owner_user_id=v_actor AND status='APPROVED' FOR UPDATE;
+  SELECT owner_user_id INTO v_owner FROM public.marketplace_listings WHERE id=p_listing_id AND owner_user_id=v_actor AND status='APPROVED' AND availability_status='AVAILABLE' FOR UPDATE;
   IF v_owner IS NULL THEN RAISE EXCEPTION 'MACHINE_NOT_OWNED_OR_APPROVED'; END IF;
   IF NOT EXISTS (SELECT 1 FROM public.app_users u JOIN public.app_user_roles ur ON ur.user_id=u.id JOIN public.app_roles r ON r.id=ur.role_id WHERE u.id=p_driver_user_id AND u.status='ACTIVE' AND r.role_key='DRIVER') THEN
     RAISE EXCEPTION 'DRIVER_NOT_ACTIVE';
@@ -56,7 +56,7 @@ END $$;
 CREATE OR REPLACE FUNCTION public.app_decide_machine_driver_request(p_request_id uuid,p_decision text,p_note text DEFAULT NULL)
 RETURNS uuid
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $$
-DECLARE v_actor uuid; v_req public.machine_driver_assignment_requests%ROWTYPE; v_assignment uuid; v_status text;
+DECLARE v_actor uuid; v_req public.machine_driver_assignment_requests%ROWTYPE; v_assignment uuid; v_status text; v_listing_owner uuid;
 BEGIN
   v_actor := NULLIF(current_setting('app.user_id',true),'')::uuid;
   IF v_actor IS NULL OR NOT EXISTS (SELECT 1 FROM public.app_users u WHERE u.id=v_actor AND u.status='ACTIVE') THEN RAISE EXCEPTION 'ACTOR_NOT_ACTIVE'; END IF;
@@ -67,6 +67,8 @@ BEGIN
   IF p_decision='CANCEL' AND v_req.owner_user_id <> v_actor THEN RAISE EXCEPTION 'OWNER_NOT_AUTHORIZED'; END IF;
   IF p_decision='REJECT' AND length(trim(COALESCE(p_note,''))) < 3 THEN RAISE EXCEPTION 'DECISION_NOTE_REQUIRED'; END IF;
   IF p_decision='ACCEPT' THEN
+    SELECT owner_user_id INTO v_listing_owner FROM public.marketplace_listings WHERE id=v_req.machine_listing_id AND owner_user_id=v_req.owner_user_id AND status='APPROVED' AND availability_status='AVAILABLE' FOR UPDATE;
+    IF v_listing_owner IS NULL THEN RAISE EXCEPTION 'MACHINE_NOT_AVAILABLE'; END IF;
     IF NOT EXISTS (SELECT 1 FROM public.app_user_roles ur JOIN public.app_roles r ON r.id=ur.role_id JOIN public.app_users u ON u.id=ur.user_id WHERE ur.user_id=v_actor AND r.role_key='DRIVER' AND u.status='ACTIVE') THEN RAISE EXCEPTION 'DRIVER_NOT_ACTIVE'; END IF;
     IF EXISTS (SELECT 1 FROM public.machine_assignments a WHERE a.machine_listing_id=v_req.machine_listing_id AND a.status IN ('ACTIVE','PLANNED')) THEN RAISE EXCEPTION 'MACHINE_ALREADY_ASSIGNED'; END IF;
     INSERT INTO public.machine_assignments(machine_listing_id,owner_user_id,driver_user_id,site_name,site_location,starts_at,ends_at,status)
