@@ -4,8 +4,9 @@ import {getCurrentUser} from "@/lib/auth";
 import {getDb} from "@/lib/db";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
-const schema=z.object({assignmentId:z.string().uuid(),entryType:z.enum(["WORK_START","WORK_STOP","DIESEL","HOUR_METER","TRIP","BREAKDOWN","REPAIR"]),numericValue:z.number().min(0).max(1000000).optional(),notes:z.string().max(1000).default("")});
-const correctionSchema=z.object({entryId:z.string().uuid(),entryType:z.enum(["WORK_START","WORK_STOP","DIESEL","HOUR_METER","TRIP","BREAKDOWN","REPAIR"]),numericValue:z.number().min(0).max(1000000).optional(),notes:z.string().max(1000).default("")});
+const dailySchema=z.object({workDate:z.string().date(),meterStart:z.number().min(0).max(10000000),meterEnd:z.number().min(0).max(10000000),runningHours:z.number().min(0).max(24),dieselLitres:z.number().min(0).max(10000),breakdownHours:z.number().min(0).max(24),remarks:z.string().max(1000).default("")}).refine(v=>v.meterEnd>=v.meterStart,{message:"अंतिम मीटर रीडिंग शुरुआती रीडिंग से कम नहीं हो सकती।"}).refine(v=>v.breakdownHours<=v.runningHours,{message:"Breakdown Hours, Running Hours से अधिक नहीं हो सकते।"});
+const schema=z.object({assignmentId:z.string().uuid(),entryType:z.enum(["WORK_START","WORK_STOP","DIESEL","HOUR_METER","TRIP","BREAKDOWN","REPAIR","DAILY_REPORT"]),numericValue:z.number().min(0).max(1000000).optional(),notes:z.string().max(1000).default(""),dailyReport:dailySchema.optional()}).superRefine((v,ctx)=>{if(v.entryType==="DAILY_REPORT"&&!v.dailyReport)ctx.addIssue({code:"custom",message:"Daily Report के सभी विवरण जरूरी हैं।",path:["dailyReport"]});});
+const correctionSchema=z.object({entryId:z.string().uuid(),entryType:z.enum(["WORK_START","WORK_STOP","DIESEL","HOUR_METER","TRIP","BREAKDOWN","REPAIR","DAILY_REPORT"]),numericValue:z.number().min(0).max(1000000).optional(),notes:z.string().max(2000).default("")});
 function originAllowed(request:NextRequest){const origin=request.headers.get("origin"),host=request.headers.get("host");return Boolean(origin&&host&&new URL(origin).host===host);}
 export async function POST(request:NextRequest){
  if(!originAllowed(request))return NextResponse.json({error:"अनुमति नहीं है।"},{status:403});
@@ -13,10 +14,20 @@ export async function POST(request:NextRequest){
  const parsed=schema.safeParse(await request.json().catch(()=>null));if(!parsed.success)return NextResponse.json({error:"जानकारी जाँचें।"},{status:400});
  const d=parsed.data,c=await getDb().connect();
  try{await c.query("BEGIN");await c.query("SELECT set_config('app.user_id',$1,true)",[user.id]);await c.query("SELECT set_config('app.is_super_admin','false',true)");
- const r=await c.query("INSERT INTO driver_activity_entries(assignment_id,driver_user_id,entry_type,numeric_value,notes) SELECT a.id,$2,$3,$4,$5 FROM machine_assignments a WHERE a.id=$1 AND a.driver_user_id=$2 AND a.status='ACTIVE' RETURNING id,entry_type,entry_at,approval_status",[d.assignmentId,user.id,d.entryType,d.numericValue??null,d.notes]);
+ let numericValue=d.numericValue??null;
+ let entryNotes=d.notes;
+ if(d.entryType==="DAILY_REPORT"&&d.dailyReport){
+  const report=d.dailyReport;
+  await c.query("SELECT pg_advisory_xact_lock(hashtext($1),hashtext($2))",[d.assignmentId,report.workDate]);
+  const duplicate=await c.query("SELECT id FROM driver_activity_entries WHERE assignment_id=$1 AND entry_type='DAILY_REPORT' AND (entry_at AT TIME ZONE 'Asia/Kolkata')::date=$2 AND approval_status<>'REJECTED' LIMIT 1",[d.assignmentId,report.workDate]);
+  if(duplicate.rowCount){await c.query("ROLLBACK");return NextResponse.json({error:"इस मशीन की इस तारीख की Daily Report पहले जमा हो चुकी है। जरूरत हो तो उसी रिपोर्ट में सुधार करें।"},{status:409});}
+  numericValue=report.runningHours;
+  entryNotes=JSON.stringify({reportType:"DAILY_REPORT",workDate:report.workDate,meterStart:report.meterStart,meterEnd:report.meterEnd,runningHours:report.runningHours,dieselLitres:report.dieselLitres,breakdownHours:report.breakdownHours,remarks:report.remarks});
+ }
+ const r=await c.query("INSERT INTO driver_activity_entries(assignment_id,driver_user_id,entry_type,numeric_value,notes,entry_at) SELECT a.id,$2,$3,$4,$5,CASE WHEN $6::date IS NULL THEN now() ELSE ($6::date::timestamp AT TIME ZONE 'Asia/Kolkata') + (now() AT TIME ZONE 'Asia/Kolkata')::time AT TIME ZONE 'Asia/Kolkata' END FROM machine_assignments a WHERE a.id=$1 AND a.driver_user_id=$2 AND a.status='ACTIVE' RETURNING id,entry_type,entry_at,approval_status",[d.assignmentId,user.id,d.entryType,numericValue,entryNotes,d.dailyReport?.workDate??null]);
  if(!r.rowCount){await c.query("ROLLBACK");return NextResponse.json({error:"यह मशीन अभी आपके नाम Assign नहीं है।"},{status:403});}
  await c.query("INSERT INTO driver_activity_entry_revisions(entry_id,revision_no,entry_type,entry_at,numeric_value,notes,submitted_by,status) VALUES($1,1,$2,$3,$4,$5,$6,'PENDING')",[r.rows[0].id,d.entryType,r.rows[0].entry_at,d.numericValue??null,d.notes,user.id]);
- await c.query("INSERT INTO app_audit_logs(actor_user_id,actor_role_key,action,target_type,target_id,outcome,details) VALUES($1,'DRIVER','DRIVER_ENTRY_SUBMITTED','DRIVER_ACTIVITY',$2,'SUCCESS',$3::jsonb)",[user.id,r.rows[0].id,JSON.stringify({entryType:d.entryType,revision:1})]);
+ await c.query("INSERT INTO app_audit_logs(actor_user_id,actor_role_key,action,target_type,target_id,outcome,details) VALUES($1,'DRIVER','DRIVER_ENTRY_SUBMITTED','DRIVER_ACTIVITY',$2,'SUCCESS',$3::jsonb)",[user.id,r.rows[0].id,JSON.stringify({entryType:d.entryType,revision:1,dailyReport:d.entryType==="DAILY_REPORT"})]);
  await c.query("COMMIT");return NextResponse.json({ok:true,entry:r.rows[0]},{status:201});
  }catch{await c.query("ROLLBACK");return NextResponse.json({error:"Entry सेव नहीं हुई।"},{status:403});}finally{c.release();}
 }
