@@ -47,7 +47,7 @@ export async function GET(request:NextRequest){
    await c.query("COMMIT"); return NextResponse.json({machines:machines.rows,assignments:assignments.rows,workLogs:logs.rows,driverReports:driverReports.rows,reportSummary:{today:summary.rows[0],daily:daily.rows,monthly:monthly.rows}},{headers:{"Cache-Control":"no-store"}});
   }
   if(view==="contractor"){
-   const [assignments,tenders,logs]=await Promise.all([
+   const [assignments,tenders,logs,summary,daily,monthly]=await Promise.all([
     c.query("SELECT a.id,a.site_name,a.site_location,a.status,a.starts_at,l.title AS machine_title,u.display_name AS driver_name FROM machine_assignments a JOIN app_org_memberships m ON m.organization_id=a.contractor_organization_id AND m.user_id=$1 AND m.membership_status='ACTIVE' JOIN marketplace_listings l ON l.id=a.machine_listing_id LEFT JOIN app_users u ON u.id=a.driver_user_id ORDER BY a.starts_at DESC LIMIT 100",[user.id]),
     c.query("SELECT id,title,category,location_text,status,deadline,created_at FROM tenders WHERE created_by=$1 ORDER BY created_at DESC LIMIT 50",[user.id]),
     c.query("SELECT w.id,w.work_date,w.running_hours,w.diesel_litres,w.breakdown_hours,w.approval_status FROM work_logs w JOIN app_org_memberships m ON m.organization_id=w.organization_id AND m.user_id=$1 AND m.membership_status='ACTIVE' ORDER BY w.work_date DESC LIMIT 30",[user.id]),
