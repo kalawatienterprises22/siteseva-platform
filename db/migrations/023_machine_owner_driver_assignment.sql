@@ -101,8 +101,8 @@ BEGIN
  JOIN public.app_user_roles ur ON ur.user_id=u.id
  JOIN public.app_roles r ON r.id=ur.role_id AND r.role_key='DRIVER'
  LEFT JOIN public.worker_profiles wp ON wp.user_id=u.id
- WHERE u.status='ACTIVE' AND u.id<>v_actor
- ORDER BY CASE WHEN wp.verification_status='VERIFIED' THEN 0 ELSE 1 END,COALESCE(wp.full_name,u.display_name);
+ WHERE u.status='ACTIVE' AND u.id<>v_actor AND wp.verification_status='VERIFIED'
+ ORDER BY COALESCE(wp.full_name,u.display_name);
 END $$;
 REVOKE ALL ON FUNCTION public.app_list_assignable_drivers() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.app_list_assignable_drivers() TO siteseva_app;
