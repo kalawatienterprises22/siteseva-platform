@@ -32,6 +32,9 @@ export function SupervisorDriverApprovalPanel() {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [history, setHistory] = useState<Record<string, unknown>[]>([]);
+  const [showHistory, setShowHistory] = useState(false);
+  const [historyLoading, setHistoryLoading] = useState(false);
 
   async function load() {
     setError("");
@@ -42,6 +45,22 @@ export function SupervisorDriverApprovalPanel() {
       setEntries(Array.isArray(data.entries) ? data.entries : []);
     } catch (e) {
       setError(e instanceof Error ? e.message : "रिपोर्ट लोड नहीं हुई।");
+    }
+  }
+
+  async function loadHistory() {
+    setHistoryLoading(true);
+    setError("");
+    try {
+      const response = await fetch("/api/supervisor/driver-entries?history=1", { cache: "no-store", credentials: "same-origin" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Approval History लोड नहीं हुई।");
+      setHistory(Array.isArray(data.entries) ? data.entries : []);
+      setShowHistory(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Approval History लोड नहीं हुई।");
+    } finally {
+      setHistoryLoading(false);
     }
   }
 
@@ -94,6 +113,28 @@ export function SupervisorDriverApprovalPanel() {
         </div>
       </article>
     )) : <p className="empty-state">अभी आपकी Active साइट पर कोई Pending Driver Report नहीं है।</p>}
-    <button type="button" className="secondary" disabled={Boolean(busy)} onClick={() => void load()}>Refresh Reports</button>
+    <div className="button-row">
+      <button type="button" className="secondary" disabled={Boolean(busy)} onClick={() => void load()}>Refresh Reports</button>
+      <button type="button" className="secondary" disabled={historyLoading} onClick={() => showHistory ? setShowHistory(false) : void loadHistory()}>{historyLoading ? "Loading…" : showHistory ? "History छिपाएँ" : "Approval History देखें"}</button>
+    </div>
+    {showHistory ? <div className="approval-history">
+      <h3>पुराने निर्णय और Revision History</h3>
+      {history.length ? history.map((item) => {
+        const row = item as {id:string;machine_title:string;site_name:string;driver_name:string;entry_type:string;entry_at:string;approval_status:string;review_note:string|null;reviewed_at:string|null;revision_no:number;revisions?:{revision_no:number;status:string;entry_type:string;entry_at:string;numeric_value:number|null;notes:string|null;review_note:string|null;reviewed_at:string|null}[]};
+        return <article className="tender-row" key={row.id}>
+          <div><strong>{row.machine_title} · {row.site_name}</strong><p>Driver: {row.driver_name} · {labels[row.entry_type] || row.entry_type}</p>
+          <small>{new Date(row.entry_at).toLocaleString("hi-IN")} · अंतिम स्थिति: {row.approval_status}</small>
+          {row.review_note ? <p>Supervisor Note: {row.review_note}</p> : null}
+          {(row.revisions || []).map((revision) => <div className="revision-row" key={revision.revision_no}>
+            <small>Revision {revision.revision_no} · {revision.status} · {new Date(revision.entry_at).toLocaleString("hi-IN")}</small>
+            {revision.numeric_value !== null ? <small>मात्रा/रीडिंग: {revision.numeric_value}</small> : null}
+            {revision.notes ? <small>Driver Note: {revision.notes}</small> : null}
+            {revision.review_note ? <small>Review: {revision.review_note}</small> : null}
+            {revision.reviewed_at ? <small>निर्णय समय: {new Date(revision.reviewed_at).toLocaleString("hi-IN")}</small> : null}
+          </div>)}
+          </div>
+        </article>;
+      }) : <p className="empty-state">अभी कोई पुरानी रिपोर्ट या निर्णय उपलब्ध नहीं है।</p>}
+    </div> : null}
   </section>;
 }
