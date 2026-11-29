@@ -32,7 +32,7 @@ export async function PATCH(request:NextRequest){
     FROM driver_activity_entries e JOIN machine_assignments a ON a.id=e.assignment_id
     WHERE e.id=$1 AND e.driver_user_id=$2 AND a.driver_user_id=$2 AND a.status='ACTIVE'
     FOR UPDATE OF e`,[d.entryId,user.id]);
-  if(!parent.rowCount||parent.rows[0].latest_status!=="CORRECTION_REQUESTED"){await c.query("ROLLBACK");return NextResponse.json({error:"यह रिपोर्ट सुधार के लिए उपलब्ध नहीं है या Assignment सक्रिय नहीं है।"},{status:409});}
+  if(!parent.rowCount||!["CORRECTION_REQUESTED","REJECTED"].includes(parent.rows[0].latest_status)){await c.query("ROLLBACK");return NextResponse.json({error:"यह रिपोर्ट सुधार के लिए उपलब्ध नहीं है या Assignment सक्रिय नहीं है।"},{status:409});}
   const next=await c.query("SELECT COALESCE(MAX(revision_no),0)+1 AS revision_no FROM driver_activity_entry_revisions WHERE entry_id=$1",[d.entryId]);
   const revisionNo=Number(next.rows[0].revision_no);
   const inserted=await c.query("INSERT INTO driver_activity_entry_revisions(entry_id,revision_no,entry_type,entry_at,numeric_value,notes,submitted_by,status) VALUES($1,$2,$3,$4,$5,$6,$7,'PENDING') RETURNING id,revision_no,status",[d.entryId,revisionNo,d.entryType,parent.rows[0].entry_at,d.numericValue??null,d.notes,user.id]);
