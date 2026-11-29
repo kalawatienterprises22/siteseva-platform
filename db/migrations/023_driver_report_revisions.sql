@@ -73,6 +73,30 @@ FOR UPDATE USING (
       AND a.status='ACTIVE'
   )
 );
+-- Allow only the assigned driver to resubmit a correction-requested report.
+CREATE POLICY driver_entry_correction_resubmit ON public.driver_activity_entries
+FOR UPDATE
+USING (
+  driver_user_id = NULLIF(current_setting('app.user_id', true), '')::uuid
+  AND approval_status='CORRECTION_REQUESTED'
+  AND EXISTS (
+    SELECT 1 FROM public.machine_assignments a
+    WHERE a.id=driver_activity_entries.assignment_id
+      AND a.driver_user_id=driver_activity_entries.driver_user_id
+      AND a.status='ACTIVE'
+  )
+)
+WITH CHECK (
+  driver_user_id = NULLIF(current_setting('app.user_id', true), '')::uuid
+  AND approval_status='PENDING'
+  AND EXISTS (
+    SELECT 1 FROM public.machine_assignments a
+    WHERE a.id=driver_activity_entries.assignment_id
+      AND a.driver_user_id=driver_activity_entries.driver_user_id
+      AND a.status='ACTIVE'
+  )
+);
+
 -- Preserve a first immutable snapshot for every report already in the database.
 INSERT INTO public.driver_activity_entry_revisions
   (entry_id, revision_no, entry_type, entry_at, numeric_value, notes, submitted_by, status, reviewed_by, reviewed_at, review_note, created_at)
