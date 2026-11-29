@@ -5,7 +5,7 @@ import {getDb} from "@/lib/db";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const dailySchema=z.object({workDate:z.string().date(),meterStart:z.number().min(0).max(10000000),meterEnd:z.number().min(0).max(10000000),runningHours:z.number().min(0).max(24),dieselLitres:z.number().min(0).max(10000),breakdownHours:z.number().min(0).max(24),remarks:z.string().max(1000).default("")}).refine(v=>v.meterEnd>=v.meterStart,{message:"अंतिम मीटर रीडिंग शुरुआती रीडिंग से कम नहीं हो सकती।"}).refine(v=>v.breakdownHours<=v.runningHours,{message:"Breakdown Hours, Running Hours से अधिक नहीं हो सकते।"});
-const schema=z.object({assignmentId:z.string().uuid(),entryType:z.enum(["WORK_START","WORK_STOP","DIESEL","HOUR_METER","TRIP","BREAKDOWN","REPAIR","DAILY_REPORT"]),numericValue:z.number().min(0).max(1000000).optional(),notes:z.string().max(1000).default(""),evidenceIds:z.array(z.string().uuid()).max(5).default([]),dailyReport:dailySchema.optional()}).superRefine((v,ctx)=>{if(v.entryType==="DAILY_REPORT"&&!v.dailyReport)ctx.addIssue({code:"custom",message:"Daily Report के सभी विवरण जरूरी हैं।",path:["dailyReport"]});});
+const schema=z.object({assignmentId:z.string().uuid(),submissionId:z.string().uuid().optional(),entryType:z.enum(["WORK_START","WORK_STOP","DIESEL","HOUR_METER","TRIP","BREAKDOWN","REPAIR","DAILY_REPORT"]),numericValue:z.number().min(0).max(1000000).optional(),notes:z.string().max(1000).default(""),evidenceIds:z.array(z.string().uuid()).max(5).default([]),dailyReport:dailySchema.optional()}).superRefine((v,ctx)=>{if(v.entryType==="DAILY_REPORT"&&!v.dailyReport)ctx.addIssue({code:"custom",message:"Daily Report के सभी विवरण जरूरी हैं।",path:["dailyReport"]});});
 const correctionSchema=z.object({entryId:z.string().uuid(),entryType:z.enum(["WORK_START","WORK_STOP","DIESEL","HOUR_METER","TRIP","BREAKDOWN","REPAIR","DAILY_REPORT"]),numericValue:z.number().min(0).max(1000000).optional(),notes:z.string().max(2000).default(""),dailyReport:dailySchema.optional()}).superRefine((v,ctx)=>{if(v.entryType==="DAILY_REPORT"&&!v.dailyReport)ctx.addIssue({code:"custom",message:"Daily Report के सभी विवरण जरूरी हैं।",path:["dailyReport"]});});
 function originAllowed(request:NextRequest){const origin=request.headers.get("origin"),host=request.headers.get("host");return Boolean(origin&&host&&new URL(origin).host===host);}
 export async function POST(request:NextRequest){
@@ -18,13 +18,17 @@ export async function POST(request:NextRequest){
  let entryNotes=d.notes;
  if(d.entryType==="DAILY_REPORT"&&d.dailyReport){
   const report=d.dailyReport;
+  if(d.submissionId){
+   const prior=await c.query("SELECT id,entry_type,entry_at,approval_status FROM driver_activity_entries WHERE driver_user_id=$1 AND client_submission_id=$2 LIMIT 1",[user.id,d.submissionId]);
+   if(prior.rowCount){await c.query("COMMIT");return NextResponse.json({ok:true,duplicate:true,entry:prior.rows[0]},{status:200});}
+  }
   await c.query("SELECT pg_advisory_xact_lock(hashtext($1),hashtext($2))",[d.assignmentId,report.workDate]);
   const duplicate=await c.query("SELECT id FROM driver_activity_entries WHERE assignment_id=$1 AND entry_type='DAILY_REPORT' AND (entry_at AT TIME ZONE 'Asia/Kolkata')::date=$2 AND approval_status<>'REJECTED' LIMIT 1",[d.assignmentId,report.workDate]);
   if(duplicate.rowCount){await c.query("ROLLBACK");return NextResponse.json({error:"इस मशीन की इस तारीख की Daily Report पहले जमा हो चुकी है। जरूरत हो तो उसी रिपोर्ट में सुधार करें।"},{status:409});}
   numericValue=report.runningHours;
   entryNotes=JSON.stringify({reportType:"DAILY_REPORT",workDate:report.workDate,meterStart:report.meterStart,meterEnd:report.meterEnd,runningHours:report.runningHours,dieselLitres:report.dieselLitres,breakdownHours:report.breakdownHours,remarks:report.remarks});
  }
- const r=await c.query("INSERT INTO driver_activity_entries(assignment_id,driver_user_id,entry_type,numeric_value,notes,entry_at) SELECT a.id,$2,$3,$4,$5,CASE WHEN $6::date IS NULL THEN now() ELSE (($6::date + time '12:00') AT TIME ZONE 'Asia/Kolkata') END FROM machine_assignments a WHERE a.id=$1 AND a.driver_user_id=$2 AND a.status='ACTIVE' RETURNING id,entry_type,entry_at,approval_status",[d.assignmentId,user.id,d.entryType,numericValue,entryNotes,d.dailyReport?.workDate??null]);
+ const r=await c.query("INSERT INTO driver_activity_entries(assignment_id,driver_user_id,entry_type,numeric_value,notes,entry_at,client_submission_id) SELECT a.id,$2,$3,$4,$5,CASE WHEN $6::date IS NULL THEN now() ELSE (($6::date + time '12:00') AT TIME ZONE 'Asia/Kolkata') END,$7 FROM machine_assignments a WHERE a.id=$1 AND a.driver_user_id=$2 AND a.status='ACTIVE' RETURNING id,entry_type,entry_at,approval_status",[d.assignmentId,user.id,d.entryType,numericValue,entryNotes,d.dailyReport?.workDate??null,d.dailyReport?(d.submissionId??null):null]);
  if(!r.rowCount){await c.query("ROLLBACK");return NextResponse.json({error:"यह मशीन अभी आपके नाम Assign नहीं है।"},{status:403});}
  if(d.evidenceIds.length){
   const attached=await c.query("UPDATE driver_report_evidence SET entry_id=$1 WHERE id=ANY($2::uuid[]) AND assignment_id=$3 AND driver_user_id=$4 AND work_date=$5 AND entry_id IS NULL",[r.rows[0].id,d.evidenceIds,d.assignmentId,user.id,d.dailyReport?.workDate??null]);
