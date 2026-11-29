@@ -11,7 +11,7 @@ export async function GET(){
  const db=getDb(),c=await db.connect();
  try{
   await c.query("BEGIN");await c.query("SELECT set_config('app.user_id',$1,true)",[user.id]);await c.query("SELECT set_config('app.is_super_admin','false',true)");
-  let items:any[]=[];
+  let items:object[]=[];
   if(user.roles.includes("MACHINE_OWNER")){
    const r=await c.query("SELECT q.id,q.status,q.site_name,q.site_location,q.start_date,q.end_date,q.message,q.created_at,l.title AS machine_title,l.category,l.location_text AS machine_location,u.display_name AS contractor_name,o.name AS contractor_company FROM machine_rental_requests q JOIN marketplace_listings l ON l.id=q.listing_id JOIN app_users u ON u.id=q.contractor_user_id JOIN app_organizations o ON o.id=q.contractor_organization_id WHERE q.owner_user_id=$1 ORDER BY q.created_at DESC LIMIT 50",[user.id]);items=r.rows;
   }
@@ -60,8 +60,8 @@ export async function POST(req:NextRequest){
   const org=await db.query("SELECT 1 FROM app_user_roles ur JOIN app_roles r ON r.id=ur.role_id JOIN app_org_memberships m ON m.user_id=ur.user_id AND m.organization_id=ur.organization_id JOIN app_organizations o ON o.id=m.organization_id WHERE ur.user_id=$1 AND ur.organization_id=$2 AND r.role_key='CONTRACTOR' AND m.membership_status='ACTIVE' AND o.status='ACTIVE'",[user.id,d.organizationId]);
   if(!org.rowCount)throw new Error("Active Contractor Organization नहीं मिली।");
   const projects=await db.query("SELECT app_list_contractor_projects() AS items");
-  const projectList=projects.rows[0]?.items??[];
-  if(!Array.isArray(projectList)||!projectList.some((p:any)=>p.id===d.projectId))throw new Error("यह Project आपकी कंपनी का नहीं है।");
+  const projectList=projects.rows[0]?.items as Array<{id:string}> | undefined;
+  if(!Array.isArray(projectList)||!projectList.some(p=>p.id===d.projectId))throw new Error("यह Project आपकी कंपनी का नहीं है।");
   const listing=await db.query("SELECT id,owner_user_id FROM marketplace_listings WHERE id=$1 AND status='APPROVED' AND listing_type='RENT' AND availability_status='AVAILABLE' AND owner_user_id<>$2 FOR UPDATE",[d.listingId,user.id]);
   if(!listing.rowCount)throw new Error("यह मशीन किराये के लिए उपलब्ध नहीं है।");
   const ins=await db.query("INSERT INTO machine_rental_requests(listing_id,owner_user_id,contractor_user_id,contractor_organization_id,project_id,site_name,site_location,start_date,end_date,message) VALUES($1,$2,$3,$4,$5,$6,$7,$8::date,$9::date,$10) RETURNING id,status",[d.listingId,listing.rows[0].owner_user_id,user.id,d.organizationId,d.projectId,d.siteName,d.siteLocation,d.startDate??null,d.endDate??null,d.message]);
