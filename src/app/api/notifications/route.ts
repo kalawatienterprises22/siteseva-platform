@@ -22,7 +22,7 @@ export async function PATCH(req:NextRequest){
  const body=await req.json().catch(()=>null);const ids=Array.isArray(body?.ids)?body.ids.filter((x:unknown)=>typeof x==="string").slice(0,100):[];
  if(!ids.length)return NextResponse.json({error:"Notification चुनें।"},{status:400});
  const activityIds=ids.filter((x:string)=>x.startsWith("ACTIVITY:")).map((x:string)=>x.slice(9)).filter((x:string)=>/^[0-9a-f-]{36}$/i.test(x));
- const requirementIds=ids.filter((x:string)=>x.startsWith("REQUIREMENT:")).map((x:string)=>x.slice(11)).filter((x:string)=>/^[0-9a-f-]{36}$/i.test(x));
+ const requirementIds=ids.filter((x:string)=>x.startsWith("REQUIREMENT:")).map((x:string)=>x.slice(12)).filter((x:string)=>/^[0-9a-f-]{36}$/i.test(x));
  const c=await getDb().connect();try{await c.query("BEGIN");await c.query("SELECT set_config('app.user_id',$1,true)",[user.id]);await c.query("SELECT set_config('app.is_super_admin','false',true)");
  let updated=0;
  if(requirementIds.length){const r=await c.query("UPDATE notifications SET status='READ',read_at=now() WHERE recipient_user_id=$1 AND id=ANY($2::uuid[]) RETURNING id",[user.id,requirementIds]);updated+=r.rowCount??0;}
