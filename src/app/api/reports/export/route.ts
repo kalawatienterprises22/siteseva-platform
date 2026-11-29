@@ -28,7 +28,7 @@ function csvCell(value: unknown) {
 function html(value: unknown) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-  })[char] || char);
+  } as Record<string, string>)[char] || char);
 }
 
 export async function GET(request: NextRequest) {
