@@ -45,8 +45,8 @@ export async function POST(request:NextRequest){
  const d=parsed.data,c=await getDb().connect();
  try{
   await c.query("BEGIN");await context(c,user.id,false);
-  const assignment=await c.query("SELECT id FROM machine_assignments WHERE id=$1 AND driver_user_id=$2 AND status='ACTIVE' FOR UPDATE",[d.assignmentId,user.id]);
-  if(!assignment.rowCount){await c.query("ROLLBACK");return NextResponse.json({error:"यह मशीन अभी आपके नाम Active Assign नहीं है।"},{status:403});}
+  const assignment=await c.query("SELECT id,status FROM machine_assignments WHERE id=$1 AND driver_user_id=$2 FOR UPDATE",[d.assignmentId,user.id]);
+  if(!assignment.rowCount||(d.action!=="DISABLE"&&assignment.rows[0].status!=="ACTIVE")){await c.query("ROLLBACK");return NextResponse.json({error:"यह मशीन अभी आपके नाम Active Assign नहीं है।"},{status:403});}
   if(d.action==="ENABLE"){
    await c.query(`INSERT INTO machine_location_consents(assignment_id,driver_user_id,enabled,consent_version,enabled_at,disabled_at,updated_at)
     VALUES($1,$2,true,$3,now(),null,now())
