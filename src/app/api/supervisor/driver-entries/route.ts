@@ -22,6 +22,7 @@ export async function GET(request:NextRequest){
      COALESCE(r.entry_at,e.entry_at) AS entry_at,
      COALESCE(r.numeric_value,e.numeric_value) AS numeric_value,
      COALESCE(r.notes,e.notes) AS notes,
+     COALESCE((SELECT json_agg(json_build_object('id',ev.id,'mime_type',ev.mime_type) ORDER BY ev.created_at) FROM driver_report_evidence ev WHERE ev.entry_id=e.id),'[]'::json) AS evidence,
      COALESCE((SELECT json_agg(json_build_object(
        'revision_no',rr.revision_no,'entry_type',rr.entry_type,'entry_at',rr.entry_at,
        'numeric_value',rr.numeric_value,'notes',rr.notes,'status',rr.status,
@@ -40,6 +41,7 @@ export async function GET(request:NextRequest){
   const result=await client.query(`SELECT e.id,e.assignment_id,
     COALESCE(r.entry_type,e.entry_type) AS entry_type,COALESCE(r.entry_at,e.entry_at) AS entry_at,
     COALESCE(r.numeric_value,e.numeric_value) AS numeric_value,COALESCE(r.notes,e.notes) AS notes,
+    COALESCE((SELECT json_agg(json_build_object('id',ev.id,'mime_type',ev.mime_type) ORDER BY ev.created_at) FROM driver_report_evidence ev WHERE ev.entry_id=e.id),'[]'::json) AS evidence,
     e.approval_status,COALESCE(r.review_note,e.review_note) AS review_note,COALESCE(r.revision_no,1) AS revision_no,
     a.site_name,a.site_location,l.title AS machine_title,u.display_name AS driver_name
     FROM driver_activity_entries e JOIN machine_assignments a ON a.id=e.assignment_id
