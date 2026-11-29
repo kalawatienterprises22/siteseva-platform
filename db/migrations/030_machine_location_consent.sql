@@ -73,3 +73,28 @@ CREATE POLICY machine_live_locations_driver_update ON public.machine_live_locati
  );
 DROP POLICY IF EXISTS machine_live_locations_driver_delete ON public.machine_live_locations;
 CREATE POLICY machine_live_locations_driver_delete ON public.machine_live_locations FOR DELETE TO siteseva_app USING (machine_live_locations.driver_user_id=NULLIF(current_setting('app.user_id',true),'')::uuid);
+
+-- Automatically revoke consent and erase the last point when an assignment ends.
+CREATE OR REPLACE FUNCTION public.app_reset_machine_location_on_assignment_end()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+ IF OLD.status='ACTIVE' AND NEW.status<>'ACTIVE' THEN
+  UPDATE public.machine_location_consents
+   SET enabled=false,disabled_at=now(),updated_at=now()
+   WHERE assignment_id=NEW.id AND enabled=true;
+  DELETE FROM public.machine_live_locations WHERE assignment_id=NEW.id;
+ END IF;
+ RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.app_reset_machine_location_on_assignment_end() FROM PUBLIC;
+DROP TRIGGER IF EXISTS machine_location_revoke_on_assignment_end ON public.machine_assignments;
+CREATE TRIGGER machine_location_revoke_on_assignment_end
+AFTER UPDATE OF status ON public.machine_assignments
+FOR EACH ROW
+WHEN (OLD.status IS DISTINCT FROM NEW.status)
+EXECUTE FUNCTION public.app_reset_machine_location_on_assignment_end();
