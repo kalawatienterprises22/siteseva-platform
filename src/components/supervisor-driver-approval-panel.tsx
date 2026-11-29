@@ -14,6 +14,7 @@ type Entry = {
   machine_title: string;
   driver_name: string;
   revision_no: number;
+  evidence?: {id:string;mime_type:string}[];
 };
 
 function parseDailyReport(notes: string | null) { try { const value = JSON.parse(notes || "{}"); return value?.reportType === "DAILY_REPORT" ? value as {workDate:string;meterStart:number;meterEnd:number;runningHours:number;dieselLitres:number;breakdownHours:number;remarks:string} : null; } catch { return null; } }
@@ -105,7 +106,7 @@ export function SupervisorDriverApprovalPanel() {
           <p>{entry.site_location} · Driver: {entry.driver_name}</p>
           <p><strong>{labels[entry.entry_type] || entry.entry_type}</strong>{entry.numeric_value !== null ? " · " + Number(entry.numeric_value).toLocaleString("en-IN") : ""}</p>
           <small>{new Date(entry.entry_at).toLocaleString("hi-IN")} · Revision {entry.revision_no}</small>
-          {entry.entry_type === "DAILY_REPORT" && parseDailyReport(entry.notes) ? <div className="daily-report-detail"><p><strong>काम की तारीख:</strong> {parseDailyReport(entry.notes)?.workDate}</p><p><strong>Meter:</strong> {parseDailyReport(entry.notes)?.meterStart} → {parseDailyReport(entry.notes)?.meterEnd}</p><p><strong>Running:</strong> {parseDailyReport(entry.notes)?.runningHours} घंटे · <strong>Diesel:</strong> {parseDailyReport(entry.notes)?.dieselLitres} L · <strong>Breakdown:</strong> {parseDailyReport(entry.notes)?.breakdownHours} घंटे</p>{parseDailyReport(entry.notes)?.remarks ? <p>Remarks: {parseDailyReport(entry.notes)?.remarks}</p> : null}</div> : entry.notes ? <p>{entry.notes}</p> : null}
+          {entry.evidence?.length ? <div className="button-row">{entry.evidence.map((photo)=><a className="secondary" key={photo.id} href={"/api/driver/evidence?id="+encodeURIComponent(photo.id)} target="_blank" rel="noreferrer">Photo Proof देखें</a>)}</div> : null}{entry.entry_type === "DAILY_REPORT" && parseDailyReport(entry.notes) ? <div className="daily-report-detail"><p><strong>काम की तारीख:</strong> {parseDailyReport(entry.notes)?.workDate}</p><p><strong>Meter:</strong> {parseDailyReport(entry.notes)?.meterStart} → {parseDailyReport(entry.notes)?.meterEnd}</p><p><strong>Running:</strong> {parseDailyReport(entry.notes)?.runningHours} घंटे · <strong>Diesel:</strong> {parseDailyReport(entry.notes)?.dieselLitres} L · <strong>Breakdown:</strong> {parseDailyReport(entry.notes)?.breakdownHours} घंटे</p>{parseDailyReport(entry.notes)?.remarks ? <p>Remarks: {parseDailyReport(entry.notes)?.remarks}</p> : null}</div> : entry.notes ? <p>{entry.notes}</p> : null}
         </div>
         <div className="login-form">
           <label htmlFor={"review-note-" + entry.id}>Reject / Correction का कारण</label>
