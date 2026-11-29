@@ -28,7 +28,7 @@ export async function POST(request:NextRequest){
   await client.query("COMMIT");return NextResponse.json({ok:true,evidence:saved.rows[0]},{status:201});
  }catch{
   await client.query("ROLLBACK").catch(()=>undefined);
-  if(objectKey)await neonObjectRequest("GET",objectKey).catch(()=>undefined);
+  if(objectKey)await neonObjectRequest("DELETE",objectKey).catch(()=>undefined);
   return NextResponse.json({error:"फोटो अपलोड नहीं हो सकी।"},{status:503});
  }finally{client.release();}
 }
