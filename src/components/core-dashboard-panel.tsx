@@ -28,9 +28,15 @@ export function CoreDashboardPanel({view,displayName,organizationId}:{view:View;
   for(let i=0;i<draft.photos.length;i++){
    if(evidenceIds[i])continue;
    const photo=draft.photos[i];
-   const fd=new FormData();fd.append("assignmentId",String(draft.payload.assignmentId));fd.append("workDate",String((draft.payload.dailyReport as Record<string,unknown>)?.workDate||""));fd.append("photo",photo.blob,photo.name);
-   const upload=await fetch("/api/driver/evidence",{method:"POST",body:fd,credentials:"same-origin"});
-   const uploaded=await upload.json();if(!upload.ok)throw new Error(uploaded.error||"फोटो अपलोड नहीं हुई।");
+   const assignmentId=String(draft.payload.assignmentId);
+   const workDate=String((draft.payload.dailyReport as Record<string,unknown>)?.workDate||"");
+   const contentType=photo.type||"";
+   const presign=await fetch("/api/driver/evidence",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({action:"presign",assignmentId,workDate,contentType,size:photo.blob.size})});
+   const signed=await presign.json();if(!presign.ok)throw new Error(signed.error||"फोटो अपलोड तैयार नहीं हुई।");
+   const put=await fetch(signed.uploadUrl,{method:"PUT",headers:{"Content-Type":contentType},body:photo.blob});
+   if(!put.ok)throw new Error("फोटो Storage में सुरक्षित नहीं हो सकी।");
+   const complete=await fetch("/api/driver/evidence",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({action:"complete",assignmentId,workDate,key:signed.key,contentType,size:photo.blob.size})});
+   const uploaded=await complete.json();if(!complete.ok)throw new Error(uploaded.error||"फोटो की पुष्टि नहीं हुई।");
    evidenceIds[i]=String(uploaded.evidence.id);
    await saveDriverOfflineDraft({...draft,evidenceIds});
   }
@@ -42,6 +48,8 @@ export function CoreDashboardPanel({view,displayName,organizationId}:{view:View;
   const f=new FormData(form),entryType=driverEntryType;
   const payload={assignmentId:String(f.get("assignmentId")),entryType,numericValue:f.get("numericValue")?Number(f.get("numericValue")):undefined,notes:String(f.get("notes")||""),dailyReport:entryType==="DAILY_REPORT"?{workDate:String(f.get("workDate")),meterStart:Number(f.get("meterStart")),meterEnd:Number(f.get("meterEnd")),runningHours:Number(f.get("runningHours")),dieselLitres:Number(f.get("dieselLitres")),breakdownHours:Number(f.get("breakdownHours")),remarks:String(f.get("remarks")||"")}:undefined};
   const photos=entryType==="DAILY_REPORT"?f.getAll("photos").filter((v):v is File=>v instanceof File&&v.size>0).map(file=>({name:file.name,type:file.type,blob:file as Blob})): [];
+  if(photos.length>5){setError("एक Daily Report में अधिकतम 5 फोटो जोड़ सकते हैं।");setBusy(false);return;}
+  if(photos.some(photo=>!["image/jpeg","image/png","image/webp"].includes(photo.type)||photo.blob.size>8*1024*1024)){setError("केवल JPG, PNG या WEBP फोटो (हर फोटो अधिकतम 8 MB) अपलोड करें।");setBusy(false);return;}
   const draft:DriverOfflineDraft={id:crypto.randomUUID(),payload,photos,savedAt:new Date().toISOString()};
   try{
    if(!navigator.onLine){await saveDriverOfflineDraft(draft);setOfflineCount(v=>v+1);setMessage("रिपोर्ट और फोटो मोबाइल में सुरक्षित हैं। Internet आते ही Sync होगी।");form.reset();return;}
