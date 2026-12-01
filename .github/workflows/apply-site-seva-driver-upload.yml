@@ -1,0 +1,31 @@
+name: Apply SITE SEVA driver upload source
+on:
+  push:
+    branches:
+      - launch-foundation
+    paths:
+      - ".site-seva-driver-patch/**"
+permissions:
+  contents: write
+jobs:
+  apply-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: launch-foundation
+          fetch-depth: 0
+      - name: Restore verified source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f .site-seva-driver-patch/part_00
+          cat .site-seva-driver-patch/part_* | base64 --decode > /tmp/site-seva-driver-upload.tar.gz
+          tar -tzf /tmp/site-seva-driver-upload.tar.gz
+          tar -xzf /tmp/site-seva-driver-upload.tar.gz -C .
+          rm -rf .site-seva-driver-patch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json src/app/api/driver/evidence/route.ts src/components/core-dashboard-panel.tsx src/lib/neon-object-storage.ts
+          git commit -m "Upload driver report photos directly to private Neon storage"
+          git push origin HEAD:launch-foundation
