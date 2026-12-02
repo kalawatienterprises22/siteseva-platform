@@ -12,7 +12,7 @@ const schema = z.object({
  budgetPrice:z.number().min(0).max(10000000000).optional(),
  category:z.enum(["EXCAVATOR","JCB","CRANE","DUMPER","TRUCK","TRACTOR","OTHER"]),
  make:z.string().max(100).optional(),model:z.string().max(100).optional(),year:z.number().int().min(1950).max(2100).optional(),
- hourlyRate:z.number().min(0).max(100000000).optional(),dailyRate:z.number().min(0).max(100000000).optional(),monthlyRate:z.number().min(0).max(1000000000).optional(),
+ hourlyRate:z.number().min(0).max(100000000).optional(),dailyRate:z.number().min(0).max(100000000).optional(),monthlyRate:z.number().min(0).max(1000000000).optional(),fuelEfficiencyLph:z.number().min(0.01).max(1000).optional(),
  location:z.string().trim().min(2).max(200),contactPhone:z.string().max(20).optional(),
  registrationNumber:z.string().max(40).optional(),capacityText:z.string().max(100).optional(),fuelType:z.string().max(30).optional(),operatorIncluded:z.boolean().optional()
 }).superRefine((d,ctx)=>{
@@ -28,8 +28,8 @@ export async function POST(request:NextRequest){
  const parsed=schema.safeParse(await request.json().catch(()=>null));if(!parsed.success)return NextResponse.json({error:"मशीनरी विवरण जाँचें।",details:parsed.error.flatten()},{status:400});
  const d=parsed.data,db=getDb(),client=await db.connect();
  try{await client.query("BEGIN");await client.query("SELECT set_config('app.user_id',$1,true)",[user.id]);
- const result=await client.query("INSERT INTO marketplace_listings (organization_id,owner_user_id,title,description,category,make,model,year,hourly_rate,daily_rate,monthly_rate,location_text,contact_phone,registration_number,capacity_text,fuel_type,operator_included,status,listing_type,condition_status,sale_price,budget_price) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,'PENDING',$18,$19,$20,$21) RETURNING id,title,status,listing_type,condition_status,created_at",
- [d.organizationId,user.id,d.title,d.description,d.category,d.make??null,d.model??null,d.year??null,d.listingType==="RENT"?d.hourlyRate??null:null,d.listingType==="RENT"?d.dailyRate??null:null,d.listingType==="RENT"?d.monthlyRate??null:null,d.location,d.contactPhone??null,d.registrationNumber??null,d.capacityText??null,d.fuelType??null,d.operatorIncluded??false,d.listingType,d.conditionStatus,d.listingType==="SELL"?d.salePrice??null:null,d.listingType==="BUY"?d.budgetPrice??null:null]);
+ const result=await client.query("INSERT INTO marketplace_listings (organization_id,owner_user_id,title,description,category,make,model,year,hourly_rate,daily_rate,monthly_rate,fuel_efficiency_lph,location_text,contact_phone,registration_number,capacity_text,fuel_type,operator_included,status,listing_type,condition_status,sale_price,budget_price) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,'PENDING',$19,$20,$21,$22) RETURNING id,title,status,listing_type,condition_status,created_at",
+ [d.organizationId,user.id,d.title,d.description,d.category,d.make??null,d.model??null,d.year??null,d.listingType==="RENT"?d.hourlyRate??null:null,d.listingType==="RENT"?d.dailyRate??null:null,d.listingType==="RENT"?d.monthlyRate??null:null,d.listingType==="RENT"?d.fuelEfficiencyLph??null:null,d.location,d.contactPhone??null,d.registrationNumber??null,d.capacityText??null,d.fuelType??null,d.operatorIncluded??false,d.listingType,d.conditionStatus,d.listingType==="SELL"?d.salePrice??null:null,d.listingType==="BUY"?d.budgetPrice??null:null]);
  await client.query("COMMIT");return NextResponse.json({ok:true,item:result.rows[0],message:"मशीनरी पोस्ट Admin Review के लिए भेज दी गई है।"},{status:201,headers:{"Cache-Control":"no-store"}});
  }catch{await client.query("ROLLBACK");return NextResponse.json({error:"लिस्टिंग सेव नहीं हुई। संगठन की सदस्यता जाँचें।"},{status:403});}finally{client.release();}
 }
