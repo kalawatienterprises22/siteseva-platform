@@ -17,7 +17,7 @@ export async function POST(request:NextRequest){
  let numericValue=d.numericValue??null;
  let entryNotes=d.notes;
  if(d.entryType==="DAILY_REPORT"&&d.dailyReport){
-  const report=d.dailyReport;
+  const report={...d.dailyReport,runningHours:Number((d.dailyReport.meterEnd-d.dailyReport.meterStart).toFixed(1))};
   if(d.submissionId){
    const prior=await c.query("SELECT id,entry_type,entry_at,approval_status FROM driver_activity_entries WHERE driver_user_id=$1 AND client_submission_id=$2 LIMIT 1",[user.id,d.submissionId]);
    if(prior.rowCount){await c.query("COMMIT");return NextResponse.json({ok:true,duplicate:true,entry:prior.rows[0]},{status:200});}
@@ -53,7 +53,7 @@ export async function PATCH(request:NextRequest){
     FOR UPDATE OF e`,[d.entryId,user.id]);
   if(!parent.rowCount||!["CORRECTION_REQUESTED","REJECTED"].includes(parent.rows[0].latest_status)){await c.query("ROLLBACK");return NextResponse.json({error:"यह रिपोर्ट सुधार के लिए उपलब्ध नहीं है या Assignment सक्रिय नहीं है।"},{status:409});}
   if(d.entryType==="DAILY_REPORT"&&d.dailyReport&&d.dailyReport.workDate!==parent.rows[0].work_date){await c.query("ROLLBACK");return NextResponse.json({error:"Daily Report की मूल तारीख नहीं बदली जा सकती।"},{status:400});}
-  let numericValue=d.numericValue??null;let entryNotes=d.notes;if(d.entryType==="DAILY_REPORT"&&d.dailyReport){numericValue=d.dailyReport.runningHours;entryNotes=JSON.stringify({reportType:"DAILY_REPORT",workDate:d.dailyReport.workDate,meterStart:d.dailyReport.meterStart,meterEnd:d.dailyReport.meterEnd,runningHours:d.dailyReport.runningHours,dieselLitres:d.dailyReport.dieselLitres,breakdownHours:d.dailyReport.breakdownHours,remarks:d.dailyReport.remarks});}
+  let numericValue=d.numericValue??null;let entryNotes=d.notes;if(d.entryType==="DAILY_REPORT"&&d.dailyReport){const report={...d.dailyReport,runningHours:Number((d.dailyReport.meterEnd-d.dailyReport.meterStart).toFixed(1))};numericValue=report.runningHours;entryNotes=JSON.stringify({reportType:"DAILY_REPORT",workDate:report.workDate,meterStart:report.meterStart,meterEnd:report.meterEnd,runningHours:report.runningHours,dieselLitres:report.dieselLitres,breakdownHours:report.breakdownHours,remarks:report.remarks});}
   const next=await c.query("SELECT COALESCE(MAX(revision_no),0)+1 AS revision_no FROM driver_activity_entry_revisions WHERE entry_id=$1",[d.entryId]);
   const revisionNo=Number(next.rows[0].revision_no);
   const inserted=await c.query("INSERT INTO driver_activity_entry_revisions(entry_id,revision_no,entry_type,entry_at,numeric_value,notes,submitted_by,status) VALUES($1,$2,$3,$4,$5,$6,$7,'PENDING') RETURNING id,revision_no,status",[d.entryId,revisionNo,d.entryType,parent.rows[0].entry_at,numericValue,entryNotes,user.id]);
