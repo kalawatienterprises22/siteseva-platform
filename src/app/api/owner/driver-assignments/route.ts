@@ -18,7 +18,7 @@ export async function GET(){
   let listings: {id:string;title:string;category:string;make:string|null;model:string|null;location_text:string}[]=[];
   let drivers: {driver_user_id:string;display_name:string;full_name:string|null;worker_type:string|null;experience_years:number|null;skills:string[]|null;service_area:string|null;verification_status:string|null}[]=[];
   if(owner){
-   const l=await c.query("SELECT id,title,category,make,model,location_text FROM marketplace_listings WHERE owner_user_id=$1 AND status='APPROVED' AND listing_type='RENT' ORDER BY created_at DESC LIMIT 100",[user.id]);
+   const l=await c.query("SELECT id,title,category,make,model,location_text FROM marketplace_listings WHERE owner_user_id=$1 AND status='APPROVED' AND listing_type='RENT' AND availability_status='AVAILABLE' ORDER BY created_at DESC LIMIT 100",[user.id]);
    const d=await c.query("SELECT * FROM app_list_assignable_drivers()");
    listings=l.rows;drivers=d.rows;
   }
