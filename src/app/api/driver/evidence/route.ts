@@ -192,13 +192,20 @@ export async function GET(request: NextRequest) {
     }
     await client.query("COMMIT");
     const url = await createNeonObjectDownloadUrl(row.rows[0].object_key);
-    return NextResponse.redirect(url, {
-      status: 307,
-      headers: {
-        "Cache-Control": "private, no-store",
-        "X-Content-Type-Options": "nosniff",
-      },
+    // Proxy private evidence through this same-origin route so the browser does not
+    // need to resolve the Neon Storage hostname directly.
+    const upstream = await fetch(url, { cache: "no-store", redirect: "error" });
+    if (!upstream.ok || !upstream.body) {
+      return NextResponse.json({ error: "फोटो Storage से प्राप्त नहीं हो सकी।" }, { status: 502 });
+    }
+    const headers = new Headers({
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Content-Type": upstream.headers.get("content-type") || "application/octet-stream",
     });
+    const contentLength = upstream.headers.get("content-length");
+    if (contentLength) headers.set("Content-Length", contentLength);
+    return new Response(upstream.body, { status: 200, headers });
   } catch {
     await client.query("ROLLBACK").catch(() => undefined);
     return NextResponse.json({ error: "फोटो नहीं खुल सकी।" }, { status: 503 });
