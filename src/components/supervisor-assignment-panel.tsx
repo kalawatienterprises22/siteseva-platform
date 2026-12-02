@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { AssignmentChangeAuditPanel } from "@/components/assignment-change-audit-panel";
 
 type Assignment = { id: string; organization_id: string; site_name: string; site_location: string; status: string; machine_title: string; supervisor_user_id: string | null; supervisor_name: string | null };
 type Supervisor = { id: string; organization_id: string; name: string };
@@ -56,6 +57,7 @@ export function SupervisorAssignmentPanel({ mode }: { mode: "contractor" | "supe
   return <section className="panel">
     <div className="eyebrow">{mode === "contractor" ? "CONTRACTOR · SITE CONTROL" : "SUPERVISOR · ASSIGNMENT INBOX"}</div>
     <h2>{mode === "contractor" ? "Supervisor नियुक्ति" : "मेरे Pending Assignment Requests"}</h2>
+    {mode === "supervisor" ? <AssignmentChangeAuditPanel mode="supervisor"/> : null}
     <p>{mode === "contractor" ? "हर साइट के लिए अपनी संस्था के सक्रिय Supervisor को चुनें। नियुक्ति Supervisor की स्वीकृति के बाद ही लागू होगी।" : "केवल आपकी संस्था और आपके नाम भेजे गए अनुरोध यहाँ दिखेंगे। स्वीकार या अस्वीकार करने के बाद निर्णय रिकॉर्ड होगा।"}</p>
     {error ? <p className="error" role="alert">{error}</p> : null}
     {message ? <p className="success" role="status">{message}</p> : null}
