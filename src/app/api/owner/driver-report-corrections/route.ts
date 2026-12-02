@@ -13,13 +13,14 @@ export async function POST(req:NextRequest){
  const d=parsed.data,c=await getDb().connect();
  try{
   await c.query("BEGIN");await c.query("SELECT set_config('app.user_id',$1,true),set_config('app.is_super_admin',$2,true)",[user.id,user.roles.includes("SUPER_ADMIN")?"true":"false"]);
-  const current=await c.query(`SELECT e.id,e.assignment_id,e.entry_type,e.entry_at,e.numeric_value,e.notes,e.approval_status,a.supervisor_user_id,a.owner_user_id
+  const current=await c.query(`SELECT e.id,e.assignment_id,COALESCE(latest.entry_type,e.entry_type) AS entry_type,e.entry_at,COALESCE(latest.numeric_value,e.numeric_value) AS numeric_value,COALESCE(latest.notes,e.notes) AS notes,e.approval_status,COALESCE(latest.status,e.approval_status) AS latest_status,a.supervisor_user_id,a.owner_user_id
    FROM driver_activity_entries e JOIN machine_assignments a ON a.id=e.assignment_id
-   WHERE e.id=$1 AND e.entry_type='DAILY_REPORT' AND ($2::boolean OR a.owner_user_id=$3) FOR UPDATE OF e`,[d.entryId,user.roles.includes("SUPER_ADMIN"),user.id]);
+   LEFT JOIN LATERAL (SELECT rr.entry_type,rr.numeric_value,rr.notes,rr.status FROM driver_activity_entry_revisions rr WHERE rr.entry_id=e.id ORDER BY rr.revision_no DESC LIMIT 1) latest ON true
+   WHERE e.id=$1 AND COALESCE(latest.entry_type,e.entry_type)='DAILY_REPORT' AND ($2::boolean OR a.owner_user_id=$3) FOR UPDATE OF e`,[d.entryId,user.roles.includes("SUPER_ADMIN"),user.id]);
   if(!current.rowCount){await c.query("ROLLBACK");return NextResponse.json({error:"रिपोर्ट नहीं मिली या यह आपकी मशीन नहीं है।"},{status:404});}
   if(!current.rows[0].supervisor_user_id){await c.query("ROLLBACK");return NextResponse.json({error:"पहले इस Assignment पर Active Supervisor नियुक्त करें।"} ,{status:409});}const old=JSON.parse(current.rows[0].notes||"{}");if(old.reportType!=="DAILY_REPORT"||old.workDate!==d.dailyReport.workDate){await c.query("ROLLBACK");return NextResponse.json({error:"मूल Daily Report तारीख बदली नहीं जा सकती।"},{status:400});}
   const latest=await c.query("SELECT status FROM driver_activity_entry_revisions WHERE entry_id=$1 ORDER BY revision_no DESC LIMIT 1",[d.entryId]);
-  if(["PENDING","CORRECTION_REQUESTED"].includes(latest.rows[0]?.status||current.rows[0].approval_status)){await c.query("ROLLBACK");return NextResponse.json({error:"पहले से Pending रिपोर्ट का निर्णय आने दें।"},{status:409});}
+  if(["PENDING","CORRECTION_REQUESTED"].includes(current.rows[0].latest_status)){await c.query("ROLLBACK");return NextResponse.json({error:"पहले से Pending रिपोर्ट का निर्णय आने दें।"},{status:409});}
   const revision=await c.query("SELECT COALESCE(MAX(revision_no),0)+1 AS n FROM driver_activity_entry_revisions WHERE entry_id=$1",[d.entryId]);
   const report={reportType:"DAILY_REPORT",...d.dailyReport,runningHours:Number((d.dailyReport.meterEnd-d.dailyReport.meterStart).toFixed(1))};
   const notes=JSON.stringify(report),revisionNo=Number(revision.rows[0].n);
