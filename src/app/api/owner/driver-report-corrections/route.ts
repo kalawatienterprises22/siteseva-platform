@@ -19,7 +19,6 @@ export async function POST(req:NextRequest){
    WHERE e.id=$1 AND COALESCE(latest.entry_type,e.entry_type)='DAILY_REPORT' AND ($2::boolean OR a.owner_user_id=$3) FOR UPDATE OF e`,[d.entryId,user.roles.includes("SUPER_ADMIN"),user.id]);
   if(!current.rowCount){await c.query("ROLLBACK");return NextResponse.json({error:"रिपोर्ट नहीं मिली या यह आपकी मशीन नहीं है।"},{status:404});}
   if(!current.rows[0].supervisor_user_id){await c.query("ROLLBACK");return NextResponse.json({error:"पहले इस Assignment पर Active Supervisor नियुक्त करें।"} ,{status:409});}const old=JSON.parse(current.rows[0].notes||"{}");if(old.reportType!=="DAILY_REPORT"||old.workDate!==d.dailyReport.workDate){await c.query("ROLLBACK");return NextResponse.json({error:"मूल Daily Report तारीख बदली नहीं जा सकती।"},{status:400});}
-  const latest=await c.query("SELECT status FROM driver_activity_entry_revisions WHERE entry_id=$1 ORDER BY revision_no DESC LIMIT 1",[d.entryId]);
   if(["PENDING","CORRECTION_REQUESTED"].includes(current.rows[0].latest_status)){await c.query("ROLLBACK");return NextResponse.json({error:"पहले से Pending रिपोर्ट का निर्णय आने दें।"},{status:409});}
   const revision=await c.query("SELECT COALESCE(MAX(revision_no),0)+1 AS n FROM driver_activity_entry_revisions WHERE entry_id=$1",[d.entryId]);
   const report={reportType:"DAILY_REPORT",...d.dailyReport,runningHours:Number((d.dailyReport.meterEnd-d.dailyReport.meterStart).toFixed(1))};
