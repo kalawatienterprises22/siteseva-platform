@@ -46,9 +46,10 @@ export async function PATCH(request:NextRequest){
  const d=parsed.data,c=await getDb().connect();
  try{
   await c.query("BEGIN");await c.query("SELECT set_config('app.user_id',$1,true)",[user.id]);await c.query("SELECT set_config('app.is_super_admin','false',true)");
-  const parent=await c.query(`SELECT e.id,e.entry_at,e.entry_type,e.numeric_value,e.notes,(e.entry_at AT TIME ZONE 'Asia/Kolkata')::date::text AS work_date,e.approval_status,a.id AS assignment_id,a.supervisor_user_id,
-    COALESCE((SELECT r.status FROM driver_activity_entry_revisions r WHERE r.entry_id=e.id ORDER BY r.revision_no DESC LIMIT 1),e.approval_status) AS latest_status
+  const parent=await c.query(`SELECT e.id,e.entry_at,COALESCE(latest.entry_type,e.entry_type) AS entry_type,COALESCE(latest.numeric_value,e.numeric_value) AS numeric_value,COALESCE(latest.notes,e.notes) AS notes,(e.entry_at AT TIME ZONE 'Asia/Kolkata')::date::text AS work_date,e.approval_status,a.id AS assignment_id,a.supervisor_user_id,
+    COALESCE(latest.status,e.approval_status) AS latest_status
     FROM driver_activity_entries e JOIN machine_assignments a ON a.id=e.assignment_id
+    LEFT JOIN LATERAL (SELECT rr.entry_type,rr.numeric_value,rr.notes,rr.status FROM driver_activity_entry_revisions rr WHERE rr.entry_id=e.id ORDER BY rr.revision_no DESC LIMIT 1) latest ON true
     WHERE e.id=$1 AND e.driver_user_id=$2 AND a.driver_user_id=$2 AND a.status='ACTIVE'
     FOR UPDATE OF e`,[d.entryId,user.id]);
   if(!parent.rowCount||!["CORRECTION_REQUESTED","REJECTED"].includes(parent.rows[0].latest_status)){await c.query("ROLLBACK");return NextResponse.json({error:"यह रिपोर्ट सुधार के लिए उपलब्ध नहीं है या Assignment सक्रिय नहीं है।"},{status:409});}
