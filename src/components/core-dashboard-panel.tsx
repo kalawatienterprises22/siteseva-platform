@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import {useEffect,useState,useRef,FormEvent} from "react";
+import {useCallback,useEffect,useState,useRef,FormEvent} from "react";
 import Link from "next/link";
 import {ContractorProjectsPanel} from "@/components/contractor-projects-panel";
 import {MachineRentalWorkflow} from "@/components/machine-rental-workflow";
@@ -33,8 +33,8 @@ function MachinePhotoRetry({listingId,existingCount}:{listingId:string;existingC
 export function CoreDashboardPanel({view,displayName,organizationId}:{view:View;displayName:string;organizationId?:string}){
  const [data,setData]=useState<Data>({}),[loading,setLoading]=useState(true),[error,setError]=useState(""),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[unreadCount,setUnreadCount]=useState(0);const [correctionNotes,setCorrectionNotes]=useState<Record<string,string>>({}),[correctionReasons,setCorrectionReasons]=useState<Record<string,string>>({}),[correctionTypes,setCorrectionTypes]=useState<Record<string,string>>({}),[correctionNumbers,setCorrectionNumbers]=useState<Record<string,string>>({}),[correctionBusy,setCorrectionBusy]=useState(""),[driverEntryType,setDriverEntryType]=useState("DAILY_REPORT"),[correctionDailyReports,setCorrectionDailyReports]=useState<Record<string,any>>({}),[offlineCount,setOfflineCount]=useState(0),[isOnline,setIsOnline]=useState(true);
  const [voiceLanguage,setVoiceLanguage]=useState("hi-IN"),[voiceListening,setVoiceListening]=useState(false);const [meterStart,setMeterStart]=useState(""),[meterEnd,setMeterEnd]=useState(""),[driverAssignmentId,setDriverAssignmentId]=useState("");const voiceRecognitionRef=useRef<any>(null);
- async function load(){setLoading(true);setError("");try{const [r,n]=await Promise.all([fetch("/api/core-dashboard?view="+view,{cache:"no-store"}),fetch("/api/notifications",{cache:"no-store"})]);const d=await r.json(),nd=await n.json();if(!r.ok)throw new Error(d.error||"डेटा नहीं मिला");setData(d);setDriverAssignmentId((prev)=>prev||d.assignments?.find((x:any)=>x.status==="ACTIVE")?.id||"");if(n.ok)setUnreadCount(Number(nd.unreadCount||0));}catch(e){setError(e instanceof Error?e.message:"डेटा नहीं मिला");}finally{setLoading(false);}}
- useEffect(()=>{load();},[view]);
+ const load=useCallback(async()=>{setLoading(true);setError("");try{const [r,n]=await Promise.all([fetch("/api/core-dashboard?view="+view,{cache:"no-store"}),fetch("/api/notifications",{cache:"no-store"})]);const d=await r.json(),nd=await n.json();if(!r.ok)throw new Error(d.error||"डेटा नहीं मिला");setData(d);setDriverAssignmentId((prev)=>prev||d.assignments?.find((x:any)=>x.status==="ACTIVE")?.id||"");if(n.ok)setUnreadCount(Number(nd.unreadCount||0));}catch(e){setError(e instanceof Error?e.message:"डेटा नहीं मिला");}finally{setLoading(false);}},[view]);
+ useEffect(()=>{void load();},[load]);
  async function sendDailyDraft(draft:DriverOfflineDraft){
   const evidenceIds=[...(draft.evidenceIds||[])];
   for(let i=0;i<draft.photos.length;i++){
@@ -84,7 +84,7 @@ export function CoreDashboardPanel({view,displayName,organizationId}:{view:View;
   };
   window.addEventListener("online",sync);window.addEventListener("offline",offline);void sync();
   return()=>{active=false;window.removeEventListener("online",sync);window.removeEventListener("offline",offline);};
- },[view]);
+ },[view,load]);
  function startVoiceCapture(field:"remarks"|"notes"){
   const Speech=(window as any).SpeechRecognition||(window as any).webkitSpeechRecognition;
   if(!Speech){setError("इस browser में Voice Entry उपलब्ध नहीं है। Chrome की अनुमति दें या keyboard mic से बोलकर लिखें।");return;}

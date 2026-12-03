@@ -19,7 +19,7 @@ function sameOrigin(request: NextRequest) {
   try { return new URL(origin).host === host; } catch { return false; }
 }
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "लॉगिन जरूरी है।" }, { status: 401 });
   if (!user.roles.includes("CONTRACTOR") && !user.roles.includes("SITE_SUPERVISOR")) {
