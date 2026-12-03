@@ -24,7 +24,7 @@ export async function GET(){try{const result=await getDb().query("SELECT id,titl
 export async function POST(request:NextRequest){
  const origin=request.headers.get("origin"),host=request.headers.get("host");if(origin&&host&&new URL(origin).host!==host)return NextResponse.json({error:"अनुमति नहीं है।"},{status:403});
  const user=await getCurrentUser();if(!user)return NextResponse.json({error:"लॉगिन जरूरी है।"},{status:401});
- if(!user.roles.some(r=>["MACHINE_OWNER","CONTRACTOR","SUPER_ADMIN"].includes(r)))return NextResponse.json({error:"इस भूमिका को मशीनरी पोस्ट करने की अनुमति नहीं है।"},{status:403});
+ if(!user.roles.some(r=>["MACHINE_OWNER","CONTRACTOR","TRANSPORT_PROVIDER","SUPER_ADMIN"].includes(r)))return NextResponse.json({error:"इस भूमिका को मशीनरी पोस्ट करने की अनुमति नहीं है।"},{status:403});
  const parsed=schema.safeParse(await request.json().catch(()=>null));if(!parsed.success)return NextResponse.json({error:"मशीनरी विवरण जाँचें।",details:parsed.error.flatten()},{status:400});
  const d=parsed.data,db=getDb(),client=await db.connect();
  try{await client.query("BEGIN");await client.query("SELECT set_config('app.user_id',$1,true)",[user.id]);
