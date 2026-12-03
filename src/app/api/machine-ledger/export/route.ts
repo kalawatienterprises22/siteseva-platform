@@ -30,7 +30,7 @@ export async function GET(request:NextRequest){
   ?"a.owner_user_id=$1"
   :"a.contractor_organization_id IN (SELECT m.organization_id FROM app_org_memberships m WHERE m.user_id=$1 AND m.membership_status='ACTIVE')";
  const client=await getDb().connect();
- let rows:Array<Record<string,any>>=[];
+ let rows:Array<Record<string,unknown>>=[];
  try{
   await client.query("BEGIN");
   await client.query("SELECT set_config('app.user_id',$1,true),set_config('app.is_super_admin','false',true)",[user.id]);
@@ -63,7 +63,6 @@ export async function GET(request:NextRequest){
  const fmt=(v:number)=>"₹"+v.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
  const netOwner=totals.ownerCharges-totals.ownerPayments;
  const netContractor=totals.contractorCharges-totals.contractorPayments;
- const stamp=new Date().toISOString().slice(0,10);
  const headers=["Date","Machine","Site","Site Location","Entry Type","Payer Side","Amount INR","Status","Description","Response Note","Created By","Responded By","Responded At"];
  const values=rows.map(x=>[x.entry_date,x.machine_title,x.site_name,x.site_location,labels[x.entry_type]||x.entry_type,x.payer_side,x.amount,x.status,x.description,x.response_note,x.created_by_name,x.responded_by_name,x.responded_at]);
  if(format==="csv"){
