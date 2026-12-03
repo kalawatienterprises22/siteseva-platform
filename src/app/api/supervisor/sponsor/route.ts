@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import type { PoolClient } from "pg";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const schema = z.discriminatedUnion("action", [
@@ -13,7 +14,7 @@ const schema = z.discriminatedUnion("action", [
 ]);
 function sameOrigin(r:NextRequest){const o=r.headers.get("origin"),h=r.headers.get("host");try{return Boolean(o&&h&&new URL(o).host===h)}catch{return false}}
 function mobileFingerprint(mobile:string){const secret=process.env.SESSION_SECRET;if(!secret||secret.length<64)throw new Error("SESSION_SECRET is not configured");return createHmac("sha256",secret).update(mobile).digest("hex")}
-async function setContext(c:any,id:string){await c.query("SELECT set_config('app.user_id',$1,true),set_config('app.is_super_admin','false',true)",[id])}
+async function setContext(c:PoolClient,id:string){await c.query("SELECT set_config('app.user_id',$1,true),set_config('app.is_super_admin','false',true)",[id])}
 export async function GET(){
  const user=await getCurrentUser();if(!user)return NextResponse.json({error:"लॉगिन जरूरी है।"},{status:401});
  try{
