@@ -19,7 +19,7 @@ function originAllowed(request: NextRequest) {
 export async function POST(request: NextRequest) {
   if (!originAllowed(request)) return NextResponse.json({ error: "अनुमति नहीं है।" }, { status: 403 });
   const user = await getCurrentUser();
-  if (!user || !user.roles.some((r) => ["MACHINE_OWNER", "CONTRACTOR", "SUPER_ADMIN"].includes(r))) {
+  if (!user || !user.roles.some((r) => ["MACHINE_OWNER", "CONTRACTOR", "TRANSPORT_PROVIDER", "SUPER_ADMIN"].includes(r))) {
     return NextResponse.json({ error: "केवल अधिकृत मशीन मालिक फोटो अपलोड कर सकता है।" }, { status: 403 });
   }
   const body = await request.json().catch(() => null) as Record<string, unknown> | null;
@@ -95,19 +95,17 @@ export async function POST(request: NextRequest) {
 
 export async function GET(request: NextRequest) {
   const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: "लॉगिन जरूरी है।" }, { status: 401 });
   const id = request.nextUrl.searchParams.get("id");
   if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "फोटो ID गलत है।" }, { status: 400 });
   const client = await getDb().connect();
   try {
     await client.query("BEGIN");
-    await client.query("SELECT set_config('app.user_id',$1,true),set_config('app.is_super_admin',$2,true)", [user.id, user.roles.includes("SUPER_ADMIN") ? "true" : "false"]);
-    const result = await client.query("SELECT p.object_key FROM marketplace_listing_photos p JOIN marketplace_listings l ON l.id=p.listing_id WHERE p.id=$1 AND (l.status='APPROVED' OR l.owner_user_id=$2 OR $3::boolean)", [id, user.id, user.roles.includes("SUPER_ADMIN")]);
+    await client.query("SELECT set_config('app.user_id',$1,true),set_config('app.is_super_admin',$2,true)", [user?.id ?? "", user?.roles.includes("SUPER_ADMIN") ? "true" : "false"]);
+    const result = await client.query("SELECT p.object_key FROM marketplace_listing_photos p JOIN marketplace_listings l ON l.id=p.listing_id WHERE p.id=$1 AND (l.status='APPROVED' OR ($2::uuid IS NOT NULL AND l.owner_user_id=$2) OR $3::boolean)", [id, user?.id ?? null, Boolean(user?.roles.includes("SUPER_ADMIN"))]);
     if (!result.rowCount) { await client.query("ROLLBACK"); return NextResponse.json({ error: "फोटो उपलब्ध नहीं है या अनुमति नहीं है।" }, { status: 404 }); }
     await client.query("COMMIT");
     const url = await createNeonObjectDownloadUrl(result.rows[0].object_key);
-    // Proxy the private object through this same-origin route. This avoids requiring
-    // the user's browser/DNS resolver to reach the Neon storage hostname directly.
+    // Approved listing photos are public; unapproved photos remain owner/admin-only.
     const upstream = await fetch(url, { cache: "no-store", redirect: "error" });
     if (!upstream.ok || !upstream.body) {
       return NextResponse.json({ error: "फोटो Storage से प्राप्त नहीं हो सकी।" }, { status: 502 });
