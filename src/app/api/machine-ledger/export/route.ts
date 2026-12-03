@@ -7,7 +7,7 @@ export const dynamic="force-dynamic";
 
 function csvCell(value:unknown){
  let text=value===null||value===undefined?"":String(value);
- if(/^\\s*[=+@-]/.test(text))text="'"+text;
+ if(/^\s*[=+@-]/.test(text))text="'"+text;
  return '"'+text.replace(/"/g,'""')+'"';
 }
 function html(value:unknown){
@@ -24,7 +24,7 @@ export async function GET(request:NextRequest){
  if(view!=="owner"&&view!=="contractor")return NextResponse.json({error:"Invalid report view."},{status:400});
  if(!user.roles.includes(view==="owner"?"MACHINE_OWNER":"CONTRACTOR"))return NextResponse.json({error:"इस रिपोर्ट की अनुमति नहीं है।"},{status:403});
  if(format!=="csv"&&format!=="print")return NextResponse.json({error:"Unsupported export format."},{status:400});
- if(!/^\\d{4}-(0[1-9]|1[0-2])$/.test(month))return NextResponse.json({error:"महीना YYYY-MM format में चुनें।"},{status:400});
+ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))return NextResponse.json({error:"महीना YYYY-MM format में चुनें।"},{status:400});
 
  const scope=view==="owner"
   ?"a.owner_user_id=$1"
@@ -67,7 +67,7 @@ export async function GET(request:NextRequest){
  const headers=["Date","Machine","Site","Site Location","Entry Type","Payer Side","Amount INR","Status","Description","Response Note","Created By","Responded By","Responded At"];
  const values=rows.map(x=>[x.entry_date,x.machine_title,x.site_name,x.site_location,labels[x.entry_type]||x.entry_type,x.payer_side,x.amount,x.status,x.description,x.response_note,x.created_by_name,x.responded_by_name,x.responded_at]);
  if(format==="csv"){
-  const csv="\\uFEFF"+[headers,...values].map(line=>line.map(csvCell).join(",")).join("\\r\\n");
+  const csv="\uFEFF"+[headers,...values].map(line=>line.map(csvCell).join(",")).join("\r\n");
   return new NextResponse(csv,{headers:{"Content-Type":"text/csv; charset=utf-8","Content-Disposition":`attachment; filename="siteseva-${view}-monthly-ledger-${month}.csv"`,"Cache-Control":"private, no-store"}});
  }
  const body=rows.map(x=>`<tr><td>${html(new Date(String(x.entry_date).slice(0,10)+"T12:00:00").toLocaleDateString("en-IN"))}</td><td>${html(x.machine_title)}</td><td>${html(x.site_name)}<br>${html(x.site_location)}</td><td>${html(labels[x.entry_type]||x.entry_type)}</td><td>${html(x.payer_side)}</td><td>${html(fmt(Number(x.amount)))}</td><td>${html(x.status)}</td><td>${html(x.description)}</td><td>${html(x.response_note||"")}</td><td>${html(x.created_by_name||"")}</td><td>${html(x.responded_by_name||"")}</td></tr>`).join("");
