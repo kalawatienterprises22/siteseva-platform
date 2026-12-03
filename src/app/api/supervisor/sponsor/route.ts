@@ -6,7 +6,7 @@ import { getDb } from "@/lib/db";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const schema = z.discriminatedUnion("action", [
- z.object({action:z.literal("INVITE"),assignmentId:z.string().uuid(),mobile:z.string().trim().regex(/^\\+[1-9][0-9]{7,14}$/)}),
+ z.object({action:z.literal("INVITE"),assignmentId:z.string().uuid(),mobile:z.string().trim().regex(/^\+[1-9][0-9]{7,14}$/)}),
  z.object({action:z.literal("ACCEPT"),invitationId:z.string().uuid()}),
  z.object({action:z.literal("APPROVE"),invitationId:z.string().uuid(),reason:z.string().trim().min(3).max(1000)}),
  z.object({action:z.literal("REJECT"),invitationId:z.string().uuid(),reason:z.string().trim().min(3).max(1000)}),

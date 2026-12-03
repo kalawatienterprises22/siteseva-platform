@@ -8,7 +8,7 @@ export function SupervisorSponsorPanel({view,assignments}:{view:"owner"|"contrac
  useEffect(()=>{void load()},[]);
  async function act(action:"INVITE"|"APPROVE"|"REJECT",id:string){
   setBusy(id);setError("");setMessage("");
-  try{const mobile=(mobiles[id]||"").trim(),reason=(reasons[id]||"").trim();if(action==="INVITE"&&!/^\\+[1-9][0-9]{7,14}$/.test(mobile))throw new Error("मोबाइल नंबर +91 के साथ सही भरें।");if(action!=="INVITE"&&reason.length<3)throw new Error("कम से कम 3 अक्षर का कारण लिखें।");
+  try{const mobile=(mobiles[id]||"").trim(),reason=(reasons[id]||"").trim();if(action==="INVITE"&&!/^\+[1-9][0-9]{7,14}$/.test(mobile))throw new Error("मोबाइल नंबर +91 के साथ सही भरें।");if(action!=="INVITE"&&reason.length<3)throw new Error("कम से कम 3 अक्षर का कारण लिखें।");
    const body=action==="INVITE"?{action,assignmentId:id,mobile}:{action,invitationId:id,reason};
    const r=await fetch("/api/supervisor/sponsor",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify(body)}),d=await r.json();if(!r.ok)throw new Error(d.error||"कार्रवाई पूरी नहीं हुई।");
    if(action==="INVITE")setMobiles(v=>({...v,[id]:""}));else{setReasons(v=>({...v,[id]:""}));await load()}setMessage(d.message||"कार्रवाई पूरी हुई।");
