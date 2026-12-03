@@ -1,12 +1,12 @@
 "use client";
-import {useEffect,useMemo,useState} from "react";
+import {useCallback,useEffect,useMemo,useState} from "react";
 import type {FormEvent} from "react";
 type Assignment={id:string;site_name:string;site_location:string;machine_title:string};
 type Entry={id:string;assignment_id:string;entry_type:string;payer_side:string;amount:string|number;currency:string;entry_date:string;description:string;status:string;response_note:string|null;created_at:string;responded_at:string|null;created_by_me:boolean;machine_title:string;site_name:string;site_location:string};
 export function MachineLedgerPanel({assignments,view}:{assignments:Assignment[];view:"owner"|"contractor"}){
  const [items,setItems]=useState<Entry[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(""),[busy,setBusy]=useState(false),[assignmentId,setAssignmentId]=useState(""),[entryType,setEntryType]=useState("RENT_CHARGE"),[payerSide,setPayerSide]=useState("CONTRACTOR"),[amount,setAmount]=useState(""),[entryDate,setEntryDate]=useState(new Date().toISOString().slice(0,10)),[description,setDescription]=useState(""),[selectedMonth,setSelectedMonth]=useState(new Date().toISOString().slice(0,7));
- async function load(){setLoading(true);try{const r=await fetch("/api/machine-ledger",{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Ledger लोड नहीं हुआ");setItems(d.items||[]);if(!assignmentId&&assignments[0])setAssignmentId(assignments[0].id);}catch(e){setError(e instanceof Error?e.message:"Ledger लोड नहीं हुआ");}finally{setLoading(false);}}
- useEffect(()=>{void load();},[]);
+ const load=useCallback(async()=>{setLoading(true);try{const r=await fetch("/api/machine-ledger",{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Ledger लोड नहीं हुआ");setItems(d.items||[]);setAssignmentId(prev=>prev||assignments[0]?.id||"");}catch(e){setError(e instanceof Error?e.message:"Ledger लोड नहीं हुआ");}finally{setLoading(false);}},[assignments]);
+ useEffect(()=>{void load();},[load]);
  const totals=useMemo(()=>items.filter(x=>x.status==="CONFIRMED").reduce((a,x)=>{const key=x.payer_side==="OWNER"?"owner":"contractor";a[key]+=Number(x.entry_type==="PAYMENT"?-x.amount:x.amount);return a;},{owner:0,contractor:0}),[items]);
  const monthRows=useMemo(()=>items.filter(x=>String(x.entry_date).slice(0,7)===selectedMonth),[items,selectedMonth]);
  const monthTotals=useMemo(()=>monthRows.filter(x=>x.status==="CONFIRMED").reduce((a,x)=>{const key=x.payer_side==="OWNER"?(x.entry_type==="PAYMENT"?"ownerPayments":"ownerCharges"):(x.entry_type==="PAYMENT"?"contractorPayments":"contractorCharges");a[key]+=Number(x.amount);return a;},{ownerCharges:0,ownerPayments:0,contractorCharges:0,contractorPayments:0}),[monthRows]);
