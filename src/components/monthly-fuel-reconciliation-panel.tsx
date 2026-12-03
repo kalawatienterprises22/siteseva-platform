@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 type Row={assignment_id:string;site_name:string;site_location:string;machine_title:string;registration_number:string|null;fuel_efficiency_lph:number|null;opening_stock_litres:number|null;purchase_total:number;closing_stock:number|null;running_hours:number;report_count:number;incomplete_reports:number;actual_consumption:number|null;actual_average_lph:number|null;expected_consumption:number|null;variance_litres:number|null;reconciliation_ready:boolean};
-export function MonthlyFuelReconciliationPanel({assignments}:{assignments:any[]}){
+export function MonthlyFuelReconciliationPanel(){
  const [month,setMonth]=useState(()=>new Date().toISOString().slice(0,7)),[rows,setRows]=useState<Row[]>([]),[opening,setOpening]=useState<Record<string,string>>({}),[busy,setBusy]=useState(""),[error,setError]=useState(""),[message,setMessage]=useState("");
  async function load(){setError("");try{const r=await fetch("/api/owner/monthly-fuel?month="+month,{cache:"no-store",credentials:"same-origin"});const d=await r.json();if(!r.ok)throw new Error(d.error||"हिसाब नहीं मिला");setRows(d.rows||[]);setOpening(Object.fromEntries((d.rows||[]).map((x:Row)=>[x.assignment_id,x.opening_stock_litres===null?"":String(x.opening_stock_litres)])));}catch(e){setError(e instanceof Error?e.message:"हिसाब नहीं मिला।");}}
  useEffect(()=>{void load();},[month]);

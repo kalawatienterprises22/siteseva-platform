@@ -1,9 +1,10 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import {NextRequest,NextResponse} from "next/server";
 import {getCurrentUser} from "@/lib/auth";
 import {getDb} from "@/lib/db";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
-const validMonth=(v:string|null)=>Boolean(v&&/^\\d{4}-\\d{2}$/.test(v)&&Number(v.slice(5,7))>=1&&Number(v.slice(5,7))<=12);
+const validMonth=(v:string|null)=>Boolean(v&&/^\d{4}-\d{2}$/.test(v)&&Number(v.slice(5,7))>=1&&Number(v.slice(5,7))<=12);
 export async function GET(req:NextRequest){
  const user=await getCurrentUser();if(!user||!user.roles.includes("MACHINE_OWNER"))return NextResponse.json({error:"केवल मशीन मालिक यह हिसाब देख सकता है।"},{status:403});
  const month=req.nextUrl.searchParams.get("month");if(!validMonth(month))return NextResponse.json({error:"सही महीना चुनें।"},{status:400});
