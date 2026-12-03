@@ -12,7 +12,7 @@ export async function GET(req:NextRequest){
  try{
   await c.query("BEGIN");await c.query("SELECT set_config('app.user_id',$1,true),set_config('app.is_super_admin','false',true)",[user.id]);
   const result=await c.query(`
-   SELECT a.id AS assignment_id,a.site_name,a.site_location,a.status,l.title AS machine_title,l.registration_number,l.fuel_efficiency_lph,
+   SELECT a.id AS assignment_id,a.site_name,a.site_location,a.status,l.title AS machine_title,l.registration_number,COALESCE(f.benchmark_lph,l.fuel_efficiency_lph) AS benchmark_lph,
     f.opening_stock_litres,
     COALESCE(x.report_count,0) AS report_count,COALESCE(x.purchase_total,0) AS purchase_total,
     x.closing_stock,x.running_hours,COALESCE(x.incomplete_reports,0) AS incomplete_reports
@@ -67,9 +67,9 @@ export async function POST(req:NextRequest){
   await c.query("BEGIN");await c.query("SELECT set_config('app.user_id',$1,true),set_config('app.is_super_admin','false',true)",[user.id]);
   const own=await c.query("SELECT id FROM machine_assignments WHERE id=$1 AND owner_user_id=$2 FOR UPDATE",[assignmentId,user.id]);
   if(!own.rowCount){await c.query("ROLLBACK");return NextResponse.json({error:"यह Assignment आपकी मशीन का नहीं है।"},{status:403});}
-  await c.query(`INSERT INTO machine_assignment_monthly_fuel(assignment_id,month_start,opening_stock_litres,created_by)
-   VALUES($1,$2::date,$3,$4)
-   ON CONFLICT(assignment_id,month_start) DO UPDATE SET opening_stock_litres=EXCLUDED.opening_stock_litres,updated_at=now()`,[assignmentId,month+"-01",opening,user.id]);
+  await c.query(`INSERT INTO machine_assignment_monthly_fuel(assignment_id,month_start,opening_stock_litres,benchmark_lph,created_by)
+   SELECT a.id,$2::date,$3,l.fuel_efficiency_lph,$4 FROM machine_assignments a JOIN marketplace_listings l ON l.id=a.machine_listing_id WHERE a.id=$1
+   ON CONFLICT(assignment_id,month_start) DO UPDATE SET opening_stock_litres=EXCLUDED.opening_stock_litres,benchmark_lph=EXCLUDED.benchmark_lph,updated_at=now()`,[assignmentId,month+"-01",opening,user.id]);
   await c.query("COMMIT");return NextResponse.json({ok:true,message:"महीने की Opening Diesel Stock सेव हो गई।"});
  }catch{await c.query("ROLLBACK");return NextResponse.json({error:"Opening Stock सेव नहीं हुई।"},{status:503});}finally{c.release();}
 }
