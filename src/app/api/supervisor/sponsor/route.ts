@@ -18,19 +18,24 @@ async function setContext(c:PoolClient,id:string){await c.query("SELECT set_conf
 export async function GET(){
  const user=await getCurrentUser();if(!user)return NextResponse.json({error:"लॉगिन जरूरी है।"},{status:401});
  try{
-  const profile=await getDb().query<{mobile_e164:string}>("SELECT mobile_e164 FROM app_users WHERE id=$1 AND status='ACTIVE'",[user.id]);
-  if(!profile.rows[0])return NextResponse.json({invitations:[],approvals:[]},{headers:{"Cache-Control":"no-store"}});
+ const c=await getDb().connect();
+ try{
+  await c.query("BEGIN");await setContext(c,user.id);
+  const profile=await c.query<{mobile_e164:string}>("SELECT mobile_e164 FROM app_users WHERE id=$1 AND status='ACTIVE'",[user.id]);
+  if(!profile.rows[0]){await c.query("COMMIT");return NextResponse.json({invitations:[],approvals:[]},{headers:{"Cache-Control":"no-store"}});}
   const fp=mobileFingerprint(profile.rows[0].mobile_e164);
+  await c.query("SELECT set_config('app.mobile_fingerprint',$1,true)",[fp]);
   const [invitations,approvals]=await Promise.all([
-   getDb().query(`SELECT i.id,i.status,i.expires_at,i.created_at,a.site_name,a.site_location,l.title AS machine_title,i.sponsor_role_key
+   c.query(`SELECT i.id,i.status,i.expires_at,i.created_at,a.site_name,a.site_location,l.title AS machine_title,i.sponsor_role_key
     FROM site_supervisor_invitations i JOIN machine_assignments a ON a.id=i.assignment_id JOIN marketplace_listings l ON l.id=a.machine_listing_id
     WHERE i.mobile_fingerprint=$1 AND i.status='PENDING' AND i.expires_at>now() ORDER BY i.created_at DESC LIMIT 30`,[fp]),
-   getDb().query(`SELECT i.id,i.status,i.expires_at,i.created_at,a.site_name,a.site_location,l.title AS machine_title,u.display_name AS supervisor_name
+   c.query(`SELECT i.id,i.status,i.expires_at,i.created_at,a.site_name,a.site_location,l.title AS machine_title
     FROM site_supervisor_invitations i JOIN machine_assignments a ON a.id=i.assignment_id JOIN marketplace_listings l ON l.id=a.machine_listing_id
-    JOIN app_users u ON u.id=i.supervisor_user_id WHERE i.sponsor_user_id=$1 AND i.status='ACCEPTED' ORDER BY i.created_at DESC LIMIT 50`,[user.id])
+    WHERE i.sponsor_user_id=$1 AND i.status='ACCEPTED' ORDER BY i.created_at DESC LIMIT 50`,[user.id])
   ]);
+  await c.query("COMMIT");
   return NextResponse.json({invitations:invitations.rows,approvals:approvals.rows},{headers:{"Cache-Control":"no-store"}});
- }catch{return NextResponse.json({error:"निजी Supervisor आमंत्रण अभी उपलब्ध नहीं हैं।"},{status:503})}
+ }catch{await c.query("ROLLBACK");return NextResponse.json({error:"निजी Supervisor आमंत्रण अभी उपलब्ध नहीं हैं।"},{status:503});}finally{c.release();}
 }
 export async function POST(request:NextRequest){
  if(!sameOrigin(request))return NextResponse.json({error:"अनुमति नहीं है।"},{status:403});
@@ -59,7 +64,8 @@ export async function POST(request:NextRequest){
   }
   if(p.action==="ACCEPT"){
    const profile=await c.query<{mobile_e164:string}>("SELECT mobile_e164 FROM app_users WHERE id=$1 AND status='ACTIVE'",[user.id]);if(!profile.rows[0])throw new Error("INVITE");
-   const accepted=await c.query("UPDATE site_supervisor_invitations SET supervisor_user_id=$1,status='ACCEPTED',accepted_at=now() WHERE id=$2 AND mobile_fingerprint=$3 AND status='PENDING' AND expires_at>now() RETURNING id",[user.id,p.invitationId,mobileFingerprint(profile.rows[0].mobile_e164)]);
+   const fp=mobileFingerprint(profile.rows[0].mobile_e164);await c.query("SELECT set_config('app.mobile_fingerprint',$1,true)",[fp]);
+   const accepted=await c.query("UPDATE site_supervisor_invitations SET supervisor_user_id=$1,status='ACCEPTED',accepted_at=now() WHERE id=$2 AND mobile_fingerprint=$3 AND status='PENDING' AND expires_at>now() RETURNING id",[user.id,p.invitationId,fp]);
    if(!accepted.rowCount)throw new Error("INVITE");await c.query("COMMIT");
    return NextResponse.json({ok:true,message:"आमंत्रण स्वीकार हो गया। अब आमंत्रित करने वाले Owner/Contractor की अंतिम मंजूरी बाकी है।"},{headers:{"Cache-Control":"no-store"}});
   }
