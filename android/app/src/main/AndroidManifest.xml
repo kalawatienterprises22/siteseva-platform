@@ -2,8 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <application
+        android:icon="@drawable/ic_site_seva"
+        android:roundIcon="@drawable/ic_site_seva"
         android:allowBackup="false"
-        android:label="SITE SEVA Driver"
+        android:label="SITE SEVA"
         android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:supportsRtl="true">

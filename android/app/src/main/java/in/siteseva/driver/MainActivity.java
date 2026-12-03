@@ -17,7 +17,7 @@ import android.widget.TextView;
 
 public class MainActivity extends Activity {
     private static final String START_URL =
-        "https://siteseva-platform-git-launch-foundation-siteseva.vercel.app/login";
+        "https://siteseva-platform-git-launch-foundation-siteseva.vercel.app/";
     private WebView webView;
     private LinearLayout errorPanel;
 
@@ -35,7 +35,7 @@ public class MainActivity extends Activity {
         webView.setBackgroundColor(Color.WHITE);
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setLoadsImagesAutomatically(true);
-        webView.getSettings().setUserAgentString(webView.getSettings().getUserAgentString() + " SiteSevaAndroid/0.3.1");
+        webView.getSettings().setUserAgentString(webView.getSettings().getUserAgentString() + " SiteSevaAndroid/1.0.0");
         CookieManager.getInstance().setAcceptCookie(true);
         webView.getSettings().setDomStorageEnabled(true);
         webView.getSettings().setDatabaseEnabled(true);
