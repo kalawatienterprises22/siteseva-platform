@@ -44,7 +44,7 @@ export async function GET(req:NextRequest){
    const opening=r.opening_stock_litres===null?null:Number(r.opening_stock_litres);
    const purchase=Number(r.purchase_total||0),closing=r.closing_stock===null?null:Number(r.closing_stock),hours=Number(r.running_hours||0);
    const ready=opening!==null&&closing!==null&&Number(r.incomplete_reports||0)===0&&Number(r.report_count||0)>0;
-   const actual=ready?opening+purchase-closing:null,rate=r.fuel_efficiency_lph===null?null:Number(r.fuel_efficiency_lph);
+   const actual=ready?opening+purchase-closing:null,rate=r.benchmark_lph===null?null:Number(r.benchmark_lph);
    const expected=rate!==null?rate*hours:null;
    return {...r,opening_stock_litres:opening,purchase_total:purchase,closing_stock:closing,running_hours:hours,actual_consumption:actual,actual_average_lph:actual!==null&&hours>0?actual/hours:null,expected_consumption:expected,variance_litres:expected!==null&&actual!==null?expected-actual:null,reconciliation_ready:ready};
   });
@@ -69,7 +69,7 @@ export async function POST(req:NextRequest){
   if(!own.rowCount){await c.query("ROLLBACK");return NextResponse.json({error:"यह Assignment आपकी मशीन का नहीं है।"},{status:403});}
   await c.query(`INSERT INTO machine_assignment_monthly_fuel(assignment_id,month_start,opening_stock_litres,benchmark_lph,created_by)
    SELECT a.id,$2::date,$3,l.fuel_efficiency_lph,$4 FROM machine_assignments a JOIN marketplace_listings l ON l.id=a.machine_listing_id WHERE a.id=$1
-   ON CONFLICT(assignment_id,month_start) DO UPDATE SET opening_stock_litres=EXCLUDED.opening_stock_litres,benchmark_lph=EXCLUDED.benchmark_lph,updated_at=now()`,[assignmentId,month+"-01",opening,user.id]);
+   ON CONFLICT(assignment_id,month_start) DO UPDATE SET opening_stock_litres=EXCLUDED.opening_stock_litres,benchmark_lph=COALESCE(machine_assignment_monthly_fuel.benchmark_lph,EXCLUDED.benchmark_lph),updated_at=now()`,[assignmentId,month+"-01",opening,user.id]);
   await c.query("COMMIT");return NextResponse.json({ok:true,message:"महीने की Opening Diesel Stock सेव हो गई।"});
  }catch{await c.query("ROLLBACK");return NextResponse.json({error:"Opening Stock सेव नहीं हुई।"},{status:503});}finally{c.release();}
 }
