@@ -14,7 +14,7 @@ export default async function RegistrationsPage(){
     await c.query("BEGIN");
     await c.query("SELECT set_config('app.user_id',$1,true)",[user.id]);
     await c.query("SELECT set_config('app.is_super_admin','true',true)");
-    const r=await c.query("SELECT id,full_name,mobile_e164,requested_role,organization_name,gst_number,created_at FROM app_registration_requests WHERE status='PENDING' ORDER BY created_at ASC LIMIT 100");
+    const r=await c.query("SELECT id,full_name,mobile_e164,requested_role,organization_name,gst_number,created_at FROM app_registration_requests WHERE status='PENDING' AND requested_role <> 'SITE_SUPERVISOR' ORDER BY created_at ASC LIMIT 100");
     items=r.rows;
     await c.query("COMMIT");
   }catch{await c.query("ROLLBACK");}

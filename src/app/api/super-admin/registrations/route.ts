@@ -45,6 +45,7 @@ export async function POST(request:NextRequest) {
     const found=await c.query("SELECT * FROM app_registration_requests WHERE id=$1 AND status='PENDING' FOR UPDATE",[parsed.data.id]);
     const req=found.rows[0];
     if(!req){await c.query("ROLLBACK");return NextResponse.json({error:"Request not found or already reviewed."},{status:404});}
+    if(req.requested_role==="SITE_SUPERVISOR"){await c.query("ROLLBACK");return NextResponse.json({error:"Supervisor registrations are privately approved by the sponsoring Owner or Contractor."},{status:403});}
     if(parsed.data.decision==="REJECT"){
       await c.query("UPDATE app_registration_requests SET status='REJECTED',password_hash=NULL,reviewed_by=$2,reviewed_at=now() WHERE id=$1",[req.id,admin.id]);
       await c.query("INSERT INTO app_audit_logs(actor_user_id,actor_role_key,action,target_type,target_id,outcome,details) VALUES($1,'SUPER_ADMIN','REGISTRATION_REJECTED','REGISTRATION_REQUEST',$2,'SUCCESS',$3::jsonb)",[admin.id,req.id,JSON.stringify({role:req.requested_role})]);
