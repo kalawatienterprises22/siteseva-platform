@@ -104,17 +104,7 @@ export async function loginWithPassword(
       try {
         await client.query("BEGIN");
         await setUserContext(client, account.id);
-        await client.query(
-          `UPDATE app_users
-              SET failed_login_count = failed_login_count + 1,
-                  locked_until = CASE
-                    WHEN failed_login_count + 1 >= $2 THEN now() + ($3 * interval '1 minute')
-                    ELSE locked_until
-                  END,
-                  updated_at = now()
-            WHERE id = $1`,
-          [account.id, LOCK_AFTER_FAILURES, LOCK_MINUTES],
-        );
+        await client.query("SELECT public.app_record_auth_failure($1)", [account.id]);
         await client.query("COMMIT");
       } catch {
         await client.query("ROLLBACK");
@@ -205,12 +195,7 @@ export async function loginWithPassword(
       };
     }
 
-    await client.query(
-      `UPDATE app_users
-          SET failed_login_count = 0, locked_until = NULL, updated_at = now()
-        WHERE id = $1`,
-      [account.id],
-    );
+    await client.query("SELECT public.app_reset_auth_failures($1)", [account.id]);
     await client.query(
       `INSERT INTO app_sessions
         (id, user_id, token_hash, expires_at, ip_fingerprint, user_agent_fingerprint)

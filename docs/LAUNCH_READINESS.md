@@ -35,3 +35,11 @@
 ## Release boundary
 
 This checklist is for Preview only. Production is not deployed or modified. Do not promote Production without explicit approval after the role-by-role tests and external launch gates are complete.
+
+
+## Roadmap 11 — Security and role hardening
+
+- Security acceptance specification: docs/ROADMAP_11_SECURITY_ACCEPTANCE.md.
+- Preview database role and organization mutation policies are hardened: normal users can read only their own role/membership rows and cannot mutate them; account security fields are Super Admin-only.
+- Failed-login counter changes are routed through guarded SECURITY DEFINER functions.
+- Database-level checks are complete after migration 049; authenticated browser E2E and backup/restore drill remain explicit test gates.
