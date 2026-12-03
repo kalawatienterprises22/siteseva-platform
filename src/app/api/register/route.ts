@@ -10,12 +10,12 @@ export const dynamic="force-dynamic";
 const schema=z.object({
  fullName:z.string().trim().min(2).max(120),
  mobile:z.string().trim().regex(/^\+[1-9][0-9]{7,14}$/),
- role:z.enum(["CONTRACTOR","LABOUR_CONTRACTOR","MACHINE_OWNER","DRIVER","OPERATOR","PUBLIC_USER","SUPPLIER","TRANSPORT_PROVIDER"]),
+ role:z.enum(["CONTRACTOR","LABOUR_CONTRACTOR","MACHINE_OWNER","DRIVER","OPERATOR","PUBLIC_USER","SUPPLIER","TRANSPORT_PROVIDER","SITE_SUPERVISOR"]),
  organizationName:z.string().trim().max(160).optional().or(z.literal("")),
  gstNumber:z.string().trim().toUpperCase().optional().or(z.literal("")),
  password:z.string().min(12).max(128)
 }).superRefine((v,c)=>{
- if(["SUPPLIER","TRANSPORT_PROVIDER"].includes(v.role)&&(!v.organizationName||v.organizationName.length<2))
+ if(["SUPPLIER","TRANSPORT_PROVIDER","SITE_SUPERVISOR"].includes(v.role)&&(!v.organizationName||v.organizationName.length<2))
   c.addIssue({code:"custom",path:["organizationName"],message:"फर्म/कंपनी का नाम जरूरी है।"});
  if(["CONTRACTOR","LABOUR_CONTRACTOR"].includes(v.role)){
   if(!v.organizationName||v.organizationName.length<2)c.addIssue({code:"custom",path:["organizationName"],message:"कंपनी/फर्म का नाम जरूरी है।"});
