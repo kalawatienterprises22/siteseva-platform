@@ -64,7 +64,7 @@ export async function GET(request:NextRequest){
  const netOwner=totals.ownerCharges-totals.ownerPayments;
  const netContractor=totals.contractorCharges-totals.contractorPayments;
  const headers=["Date","Machine","Site","Site Location","Entry Type","Payer Side","Amount INR","Status","Description","Response Note","Created By","Responded By","Responded At"];
- const values=rows.map(x=>[x.entry_date,x.machine_title,x.site_name,x.site_location,labels[x.entry_type]||x.entry_type,x.payer_side,x.amount,x.status,x.description,x.response_note,x.created_by_name,x.responded_by_name,x.responded_at]);
+ const values=rows.map(x=>[x.entry_date,x.machine_title,x.site_name,x.site_location,labels[String(x.entry_type)]||x.entry_type,x.payer_side,x.amount,x.status,x.description,x.response_note,x.created_by_name,x.responded_by_name,x.responded_at]);
  if(format==="csv"){
   const csv="\uFEFF"+[headers,...values].map(line=>line.map(csvCell).join(",")).join("\r\n");
   return new NextResponse(csv,{headers:{"Content-Type":"text/csv; charset=utf-8","Content-Disposition":`attachment; filename="siteseva-${view}-monthly-ledger-${month}.csv"`,"Cache-Control":"private, no-store"}});
