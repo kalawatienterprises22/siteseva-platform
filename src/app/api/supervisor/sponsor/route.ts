@@ -17,7 +17,6 @@ function mobileFingerprint(mobile:string){const secret=process.env.SESSION_SECRE
 async function setContext(c:PoolClient,id:string){await c.query("SELECT set_config('app.user_id',$1,true),set_config('app.is_super_admin','false',true)",[id])}
 export async function GET(){
  const user=await getCurrentUser();if(!user)return NextResponse.json({error:"लॉगिन जरूरी है।"},{status:401});
- try{
  const c=await getDb().connect();
  try{
   await c.query("BEGIN");await setContext(c,user.id);
