@@ -79,10 +79,7 @@ export async function loginWithPassword(
   const identifierFingerprint = fingerprint(input.mobile);
 
   const rate = await db.query<{ count: number }>(
-    `SELECT count(*)::int AS count
-       FROM app_login_attempts
-      WHERE attempted_at > now() - interval '15 minutes'
-        AND (identifier_fingerprint = $1 OR ip_fingerprint = $2)`,
+    "SELECT public.app_login_rate_count($1,$2) AS count",
     [identifierFingerprint, fingerprints.ip],
   );
   if ((rate.rows[0]?.count ?? 0) >= MAX_LOGIN_ATTEMPTS) {
@@ -127,7 +124,7 @@ export async function loginWithPassword(
       }
     }
     await db.query(
-      "INSERT INTO app_login_attempts (identifier_fingerprint, ip_fingerprint, succeeded) VALUES ($1, $2, false)",
+      "SELECT public.app_record_login_attempt($1,$2,false)",
       [identifierFingerprint, fingerprints.ip],
     );
     return { ok: false, status: 401, message: "मोबाइल नंबर या पासवर्ड सही नहीं है, या अकाउंट सक्रिय नहीं है।" };
@@ -181,7 +178,7 @@ export async function loginWithPassword(
       if (!validCode) {
         await client.query("ROLLBACK");
         await db.query(
-          "INSERT INTO app_login_attempts (identifier_fingerprint, ip_fingerprint, succeeded) VALUES ($1, $2, false)",
+          "SELECT public.app_record_login_attempt($1,$2,false)",
           [identifierFingerprint, fingerprints.ip],
         );
         return { ok: false, status: 401, message: "Authenticator ऐप का 6 अंकों का सही कोड डालें।" };
@@ -194,7 +191,7 @@ export async function loginWithPassword(
     if (!portalAllowed) {
       await client.query("ROLLBACK");
       await db.query(
-        "INSERT INTO app_login_attempts (identifier_fingerprint, ip_fingerprint, succeeded) VALUES ($1, $2, false)",
+        "SELECT public.app_record_login_attempt($1,$2,false)",
         [identifierFingerprint, fingerprints.ip],
       );
       return {
@@ -221,7 +218,7 @@ export async function loginWithPassword(
       [sessionId, account.id, sha256(token), expiresAt, fingerprints.ip, fingerprints.userAgent],
     );
     await client.query(
-      "INSERT INTO app_login_attempts (identifier_fingerprint, ip_fingerprint, succeeded) VALUES ($1, $2, true)",
+      "SELECT public.app_record_login_attempt($1,$2,true)",
       [identifierFingerprint, fingerprints.ip],
     );
     await client.query(

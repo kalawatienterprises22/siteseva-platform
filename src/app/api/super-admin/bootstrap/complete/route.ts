@@ -20,6 +20,7 @@ export async function POST(request: NextRequest) {
   let stage = "TRANSACTION_START";
   try {
     await client.query("BEGIN");
+    await client.query("SELECT set_config('app.bootstrap_access','true',true)");
     stage = "BOOTSTRAP_STATE_READ";
     const state = await client.query<{ completed: boolean }>("SELECT completed FROM app_bootstrap_state WHERE id=true FOR UPDATE");
     if (!state.rows[0] || state.rows[0].completed) {

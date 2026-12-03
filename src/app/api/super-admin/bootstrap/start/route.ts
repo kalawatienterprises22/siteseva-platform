@@ -31,16 +31,21 @@ export async function POST(request: NextRequest) {
   if (!expected || !tokenMatches(parsed.data.bootstrapToken, expected)) {
     return NextResponse.json({ error: "सेटअप टोकन सही नहीं है।" }, { status: 403 });
   }
-  const db = getDb();
-  const state = await db.query<{ completed: boolean }>("SELECT completed FROM app_bootstrap_state WHERE id=true");
-  if (!state.rows[0] || state.rows[0].completed) return NextResponse.json({ error: "पहला Admin सेटअप पहले ही पूरा हो चुका है।" }, { status: 409 });
-  const secret = generateTotpSecret();
-  const encrypted = encryptTotpSecret(secret);
-  const passwordHash = await bcrypt.hash(parsed.data.password, 12);
-  const id = randomUUID();
+  const client = await getDb().connect();
   try {
-    await db.query("DELETE FROM app_admin_bootstrap_pending WHERE expires_at <= now()");
-    await db.query(
+    await client.query("BEGIN");
+    await client.query("SELECT set_config('app.bootstrap_access','true',true)");
+    const state = await client.query<{ completed: boolean }>("SELECT completed FROM app_bootstrap_state WHERE id=true FOR UPDATE");
+    if (!state.rows[0] || state.rows[0].completed) {
+      await client.query("ROLLBACK");
+      return NextResponse.json({ error: "पहला Admin सेटअप पहले ही पूरा हो चुका है।" }, { status: 409 });
+    }
+    const secret = generateTotpSecret();
+    const encrypted = encryptTotpSecret(secret);
+    const passwordHash = await bcrypt.hash(parsed.data.password, 12);
+    const id = randomUUID();
+    await client.query("DELETE FROM app_admin_bootstrap_pending WHERE expires_at <= now()");
+    await client.query(
       `INSERT INTO app_admin_bootstrap_pending
         (id,mobile_e164,display_name,password_hash,mfa_secret_ciphertext,mfa_secret_iv,mfa_secret_tag,expires_at)
        VALUES ($1,$2,$3,$4,$5,$6,$7,now()+interval '15 minutes')
@@ -50,8 +55,12 @@ export async function POST(request: NextRequest) {
          mfa_secret_tag=EXCLUDED.mfa_secret_tag, expires_at=EXCLUDED.expires_at, created_at=now()`,
       [id, parsed.data.mobile, parsed.data.displayName, passwordHash, encrypted.ciphertext, encrypted.iv, encrypted.tag],
     );
+    await client.query("COMMIT");
     return NextResponse.json({ ok: true, pendingId: id, secret, otpauthUri: totpUri(secret, parsed.data.mobile), expiresInMinutes: 15 }, { headers: { "Cache-Control": "no-store" } });
   } catch {
+    try { await client.query("ROLLBACK"); } catch {}
     return NextResponse.json({ error: "सेटअप शुरू नहीं हो सका।" }, { status: 503 });
+  } finally {
+    client.release();
   }
 }
