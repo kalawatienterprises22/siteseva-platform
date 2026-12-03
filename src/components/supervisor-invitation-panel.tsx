@@ -1,0 +1,11 @@
+"use client";
+import {useEffect,useState} from "react";
+type Invitation={id:string;site_name?:string;site_location?:string;machine_title?:string;sponsor_role_key?:string};
+export function SupervisorInvitationPanel(){
+ const [items,setItems]=useState<Invitation[]>([]),[busy,setBusy]=useState(""),[error,setError]=useState(""),[message,setMessage]=useState("");
+ async function load(){const r=await fetch("/api/supervisor/sponsor",{cache:"no-store",credentials:"same-origin"}),d=await r.json();if(!r.ok)throw new Error(d.error||"आमंत्रण लोड नहीं हुए।");setItems(Array.isArray(d.invitations)?d.invitations:[])}
+ useEffect(()=>{void load().catch(e=>setError(e instanceof Error?e.message:"आमंत्रण लोड नहीं हुए।"))},[]);
+ async function accept(id:string){setBusy(id);setError("");setMessage("");try{const r=await fetch("/api/supervisor/sponsor",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({action:"ACCEPT",invitationId:id})}),d=await r.json();if(!r.ok)throw new Error(d.error||"आमंत्रण स्वीकार नहीं हुआ।");setMessage(d.message||"आमंत्रण स्वीकार हुआ।");await load()}catch(e){setError(e instanceof Error?e.message:"आमंत्रण स्वीकार नहीं हुआ।")}finally{setBusy("")}}
+ return <section className="panel"><div className="eyebrow">SITE SEVA · PRIVATE INVITATIONS</div><h2>आपके Supervisor आमंत्रण</h2><p>यह आपके मौजूदा SITE SEVA अकाउंट से जुड़े निजी आमंत्रण हैं। स्वीकार करने के बाद आमंत्रित करने वाले Owner या Contractor की अंतिम मंजूरी बाकी रहेगी। मंजूरी मिलते ही इसी लॉगिन में Supervisor Dashboard जुड़ जाएगा।</p>{error?<p className="error" role="alert">{error}</p>:null}{message?<p className="success" role="status">{message}</p>:null}
+ {items.length?items.map(x=><article className="tender-row" key={x.id}><div><strong>{x.machine_title||"Machine"} · {x.site_name||"Site"}</strong><small>{x.site_location||""} · {x.sponsor_role_key==="CONTRACTOR"?"Contractor":"Machine Owner"} का आमंत्रण</small></div><button type="button" disabled={Boolean(busy)} onClick={()=>void accept(x.id)}>{busy===x.id?"स्वीकार हो रहा है…":"आमंत्रण स्वीकार करें"}</button></article>):<p className="empty-state">अभी आपके अकाउंट के लिए कोई नया निजी आमंत्रण नहीं है।</p>}</section>
+}
