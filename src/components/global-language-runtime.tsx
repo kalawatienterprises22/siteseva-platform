@@ -535,7 +535,13 @@ const translations: Array<[string, string]> = [
   ["Create an account to connect with India's construction ecosystem.", "भारत के निर्माण क्षेत्र से जुड़ने के लिए खाता बनाएँ।"],
   ["Get started with SiteSeva →", "SiteSeva के साथ शुरुआत करें →"],
   ["All rights reserved.", "सर्वाधिकार सुरक्षित।"],
-  ["Built for India's construction industry.", "भारत के निर्माण उद्योग के लिए बनाया गया।"]
+  ["Built for India's construction industry.", "भारत के निर्माण उद्योग के लिए बनाया गया।"],
+  ["Contractors & Services", "ठेकेदार और सेवाएँ"],
+  [" / hour", " / घंटा"],
+  [" / day", " / दिन"],
+  [" / month", " / महीना"],
+  ["Contact for rate", "दर के लिए संपर्क करें"],
+  ["Excavator and tractor working at a real construction site in Attibele, Karnataka", "अट्टीबेले, कर्नाटक में वास्तविक निर्माण स्थल पर काम करते एक्सकेवेटर और ट्रैक्टर"]
 
 ];
 
