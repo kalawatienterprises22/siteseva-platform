@@ -102,8 +102,12 @@ export function LoginForm({ endpoint, heading, headingEn, description, descripti
   }
 
   return (
-    <main>
+    <main className="login-page">
       <section className="panel login-panel">
+        <div className="login-brand" aria-label="SITE SEVA">
+          <span className="login-brand-mark">S</span>
+          <span><strong>SITE SEVA</strong><small>INDIA’S CONSTRUCTION NETWORK</small></span>
+        </div>
         <div className="login-topline">
           <div className="eyebrow">{t.secure}</div>
           <div className="language-switch" role="group" aria-label="Choose language">
