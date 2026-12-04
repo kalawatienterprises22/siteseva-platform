@@ -364,14 +364,42 @@ const translations: Array<[string, string]> = [
   ["Requirement पोस्ट नहीं हुई।", "Requirement could not be posted."],
   ["पहले Location Pin/GPS से Latitude और Longitude चुनें।", "First select Latitude and Longitude using Location Pin/GPS."],
   ["Network समस्या।", "Network error."],
+  ["Your role-based business workspace.", "आपका भूमिका-आधारित कार्यक्षेत्र।"],
+  ["One workspace for every project.", "हर परियोजना के लिए एक कार्यक्षेत्र।"],
+  ["SITE SEVA · SECURE USER PORTAL", "SITE SEVA · सुरक्षित उपयोगकर्ता पोर्टल"],
+  ["SITE SEVA · CONSTRUCTION NETWORK", "SITE SEVA · निर्माण नेटवर्क"],
+  ["My Machines / Owner Dashboard", "मेरी मशीनें / मालिक डैशबोर्ड"],
+  ["+ Machine Listing", "+ मशीन सूचीबद्ध करें"],
+  ["List Machinery / Vehicle", "मशीनरी / वाहन सूचीबद्ध करें"],
+  ["Add complete machine details, rental/price and gallery photos in one form. A separate incomplete form is no longer available from the dashboard.", "मशीन की पूरी जानकारी, किराया/कीमत और गैलरी की फोटो एक ही फॉर्म में जोड़ें। अब डैशबोर्ड से अलग अधूरा फॉर्म उपलब्ध नहीं है।"],
+  ["+ Open Complete Machine Listing", "+ पूरी मशीन लिस्टिंग खोलें"],
+  ["Marketplace", "बाज़ार"],
+  ["Company", "कंपनी"],
+  ["Get started", "शुरू करें"],
+  ["Create an account", "खाता बनाएँ"],
+  ["My Dashboard", "मेरा डैशबोर्ड"],
+  ["Home", "होम"],
+  ["Post", "पोस्ट करें"],
+  ["Account", "खाता"],
+  ["Notifications", "सूचनाएँ"],
+  ["My Profile & Settings", "मेरी प्रोफाइल और सेटिंग्स"],
+  ["India's Complete Construction Network", "भारत का संपूर्ण निर्माण नेटवर्क"],
+  ["MACHINE_OWNER", "मशीन मालिक"],
+  ["VERIFIED", "सत्यापित"]
+
 ];
 
-function translateText(value: string) {
+function translateText(value: string, language: "hi" | "en") {
   let result = value;
-  // Longest phrases first prevent short labels from partially translating a longer sentence.
-  const ordered = [...translations].sort((a, b) => b[0].length - a[0].length);
-  for (const [hi, en] of ordered) {
-    if (hi !== en && result.includes(hi)) result = result.split(hi).join(en);
+  // Translate in either direction. Longest phrases first prevent partial matches.
+  const directed = language === "en"
+    ? translations
+    : translations.map(([hi, en]) => [en, hi] as [string, string]);
+  const ordered = [...directed]
+    .filter(([source, target]) => source !== target)
+    .sort((a, b) => b[0].length - a[0].length);
+  for (const [source, target] of ordered) {
+    if (source && result.includes(source)) result = result.split(source).join(target);
   }
   return result;
 }
@@ -386,7 +414,7 @@ export function GlobalLanguageRuntime() {
       if (!parent || ["SCRIPT", "STYLE", "NOSCRIPT", "TEXTAREA"].includes(parent.tagName) ||
           parent.closest("input,textarea,[data-no-translate]")) return;
       const current = node.nodeValue || "";
-      const next = translateText(current);
+      const next = translateText(current, language);
       if (next !== current) node.nodeValue = next;
     };
 
@@ -395,7 +423,7 @@ export function GlobalLanguageRuntime() {
       for (const attribute of ["placeholder", "aria-label", "title"]) {
         const current = element.getAttribute(attribute);
         if (current) {
-          const next = translateText(current);
+          const next = translateText(current, language);
           if (next !== current) element.setAttribute(attribute, next);
         }
       }
@@ -413,11 +441,10 @@ export function GlobalLanguageRuntime() {
       root.querySelectorAll<HTMLElement>("[placeholder],[aria-label],[title]").forEach(translateAttributes);
     };
 
-    const english = getLanguage() === "en";
-    document.documentElement.lang = english ? "en" : "hi";
-    if (!english) return;
+    const language = getLanguage() === "en" ? "en" : "hi";
+    document.documentElement.lang = language;
 
-    // Translate the initial page once; later React updates are handled incrementally.
+    // Translate the initial page in the selected language; later React updates are handled incrementally.
     translateSubtree(document.body);
     const observer = new MutationObserver((records) => {
       for (const record of records) {
