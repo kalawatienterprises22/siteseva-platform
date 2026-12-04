@@ -576,7 +576,7 @@ export function GlobalLanguageRuntime() {
 
     const translateAttributes = (element: Element) => {
       if (!(element instanceof HTMLElement) || element.closest("[data-no-translate]")) return;
-      for (const attribute of ["placeholder", "aria-label", "title"]) {
+      for (const attribute of ["placeholder", "aria-label", "title", "alt"]) {
         const current = element.getAttribute(attribute);
         if (current) {
           const next = translateText(current, language);
@@ -594,7 +594,7 @@ export function GlobalLanguageRuntime() {
       translateAttributes(root);
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
       while (walker.nextNode()) translateNode(walker.currentNode as Text);
-      root.querySelectorAll<HTMLElement>("[placeholder],[aria-label],[title]").forEach(translateAttributes);
+      root.querySelectorAll<HTMLElement>("[placeholder],[aria-label],[title],[alt]").forEach(translateAttributes);
     };
 
     const language = getLanguage() === "en" ? "en" : "hi";
@@ -618,7 +618,7 @@ export function GlobalLanguageRuntime() {
       subtree: true,
       characterData: true,
       attributes: true,
-      attributeFilter: ["placeholder", "aria-label", "title"],
+      attributeFilter: ["placeholder", "aria-label", "title", "alt"],
     });
     return () => observer.disconnect();
   }, []);
