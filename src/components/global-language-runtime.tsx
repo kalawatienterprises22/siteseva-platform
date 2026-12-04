@@ -545,8 +545,8 @@ function translateText(value: string, language: "hi" | "en") {
   // Normalize legacy entries: older rows were Hindi→English while newer rows
   // were added English→Hindi. Detect the Devanagari side before selecting direction.
   const directed = translations.flatMap(([left, right]) => {
-    const leftIsHindi = /[\\u0900-\\u097F]/.test(left);
-    const rightIsHindi = /[\\u0900-\\u097F]/.test(right);
+    const leftIsHindi = /[\u0900-\u097F]/.test(left);
+    const rightIsHindi = /[\u0900-\u097F]/.test(right);
     if (leftIsHindi && !rightIsHindi) return language === "en" ? [[left, right] as [string, string]] : [[right, left] as [string, string]];
     if (rightIsHindi && !leftIsHindi) return language === "en" ? [[right, left] as [string, string]] : [[left, right] as [string, string]];
     return [];
