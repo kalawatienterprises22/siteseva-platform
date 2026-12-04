@@ -703,7 +703,7 @@ const translations: Array<[string, string]> = [
 ];
 
 function hasHindiScript(value: string) {
-  return /[\\u0900-\\u097F]/.test(value);
+  return /[\u0900-\u097F]/.test(value);
 }
 
 function translateText(value: string, language: "hi" | "en") {
