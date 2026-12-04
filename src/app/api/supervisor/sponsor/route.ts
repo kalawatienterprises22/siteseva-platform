@@ -24,14 +24,12 @@ export async function GET(){
   if(!profile.rows[0]){await c.query("COMMIT");return NextResponse.json({invitations:[],approvals:[]},{headers:{"Cache-Control":"no-store"}});}
   const fp=mobileFingerprint(profile.rows[0].mobile_e164);
   await c.query("SELECT set_config('app.mobile_fingerprint',$1,true)",[fp]);
-  const [invitations,approvals]=await Promise.all([
-   c.query(`SELECT i.id,i.status,i.expires_at,i.created_at,a.site_name,a.site_location,l.title AS machine_title,i.sponsor_role_key
+  const invitations=await c.query(`SELECT i.id,i.status,i.expires_at,i.created_at,a.site_name,a.site_location,l.title AS machine_title,i.sponsor_role_key
     FROM site_supervisor_invitations i JOIN machine_assignments a ON a.id=i.assignment_id JOIN marketplace_listings l ON l.id=a.machine_listing_id
-    WHERE i.mobile_fingerprint=$1 AND i.status='PENDING' AND i.expires_at>now() ORDER BY i.created_at DESC LIMIT 30`,[fp]),
-   c.query(`SELECT i.id,i.status,i.expires_at,i.created_at,a.site_name,a.site_location,l.title AS machine_title
+    WHERE i.mobile_fingerprint=$1 AND i.status='PENDING' AND i.expires_at>now() ORDER BY i.created_at DESC LIMIT 30`,[fp]);
+  const approvals=await c.query(`SELECT i.id,i.status,i.expires_at,i.created_at,a.site_name,a.site_location,l.title AS machine_title
     FROM site_supervisor_invitations i JOIN machine_assignments a ON a.id=i.assignment_id JOIN marketplace_listings l ON l.id=a.machine_listing_id
-    WHERE i.sponsor_user_id=$1 AND i.status='ACCEPTED' ORDER BY i.created_at DESC LIMIT 50`,[user.id])
-  ]);
+    WHERE i.sponsor_user_id=$1 AND i.status='ACCEPTED' ORDER BY i.created_at DESC LIMIT 50`,[user.id]);
   await c.query("COMMIT");
   return NextResponse.json({invitations:invitations.rows,approvals:approvals.rows},{headers:{"Cache-Control":"no-store"}});
  }catch{await c.query("ROLLBACK");return NextResponse.json({error:"निजी Supervisor आमंत्रण अभी उपलब्ध नहीं हैं।"},{status:503});}finally{c.release();}
