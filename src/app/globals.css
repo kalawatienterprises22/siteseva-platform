@@ -323,3 +323,29 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(prefers-reduced-motion:reduce){
   .login-panel .login-form input,.login-panel .login-form button{transition:none}
 }
+
+
+/* Mobile account menu: anchored popover with full-width, row-wise actions. */
+.market-header-inner{min-width:0}
+.header-actions{position:relative;min-width:0}
+.signed-in-greeting{display:flex;flex-direction:column;min-width:0;max-width:190px;gap:3px}
+.signed-in-greeting strong,.signed-in-greeting small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.signed-in-greeting strong{font-size:11px;color:var(--ss-navy)}
+.signed-in-greeting small{font-size:9px;color:#718096}
+.account-menu{position:relative;flex:0 0 auto;z-index:90}
+.account-menu>summary{list-style:none;display:grid;place-items:center;width:42px;height:42px;border:1px solid #dfe6ef;border-radius:12px;background:#fff;color:var(--ss-navy);font-size:24px;font-weight:800;line-height:1;cursor:pointer;touch-action:manipulation;user-select:none;box-shadow:0 3px 10px rgba(16,38,65,.06)}
+.account-menu>summary::-webkit-details-marker{display:none}
+.account-menu[open]>summary{background:#fff5e9;border-color:#efc18e;color:#a95e17}
+.account-menu-panel{position:absolute;top:calc(100% + 10px);right:0;z-index:100;display:flex;flex-direction:column;align-items:stretch;gap:4px;width:min(290px,calc(100vw - 28px));max-width:calc(100vw - 28px);padding:9px;border:1px solid #e2e8f0;border-radius:16px;background:#fff;box-shadow:0 18px 48px rgba(16,38,65,.2);white-space:normal}
+.account-menu-panel>a,.account-menu-panel .account-menu-logout>button{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;width:100%;min-width:0;min-height:48px;margin:0;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:#263d57;text-align:left;text-decoration:none;font-size:13px;font-weight:750;line-height:1.35;white-space:normal;touch-action:manipulation}
+.account-menu-panel>a:hover,.account-menu-panel .account-menu-logout>button:hover{background:#f4f7fb;color:#142d4e}
+.account-menu-icon{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:9px;background:#fff3e5;color:#c36d1d;font-size:16px}
+.account-menu-logout{border-top:1px solid #edf1f5;margin-top:4px;padding-top:5px}
+.account-menu-panel .account-menu-logout>button{background:#fff7f5;color:#a53b32}
+.account-menu-panel .account-menu-logout>button:hover{background:#ffefec}
+@media(max-width:480px){
+  .header-actions{gap:6px;flex-wrap:nowrap}
+  .signed-in-greeting{max-width:min(34vw,125px)}
+  .account-menu>summary{width:40px;height:40px}
+  .account-menu-panel{position:fixed;top:auto;right:12px;max-height:min(70vh,520px);overflow-y:auto}
+}
