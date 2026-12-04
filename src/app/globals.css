@@ -350,5 +350,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .account-menu-panel{position:fixed;top:auto;right:12px;max-height:min(70vh,520px);overflow-y:auto}
 }
 
-/* Keep native Android Chrome pull-to-refresh available on the public website. */
-html,body{overscroll-behavior-y:auto;touch-action:pan-y}
+/* Preserve the browser's native vertical overscroll and pull-to-refresh gesture. */
+html{overscroll-behavior-y:auto}
+body{overscroll-behavior-y:auto;touch-action:auto}
