@@ -29,7 +29,7 @@ const translations: Array<[string, string]> = [
 ["कार्य क्षेत्र उपलब्ध नहीं है","Workspace unavailable"],["आपके खाते के लिए सक्रिय संगठन सदस्यता नहीं मिली। Company Super Admin से संपर्क करें।","No active organization membership was found for your account. Please contact the Company Super Admin."],
 ["सभी नई लिस्टिंग पहले Super Admin Review में जाएँगी।","All new listings will first go through Super Admin review."],
 ["अभी कोई Work Post नहीं है।","There are no work posts yet."],
-["मशीन Assign होने पर यहाँ दिखेगी।","It will appear here after a machine is assigned."]
+["मशीन Assign होने पर यहाँ दिखेगी।","It will appear here after a machine is assigned."],
   ["दैनिक और मासिक हिसाब", "Daily & Monthly Summary"],
   ["यहाँ केवल Supervisor द्वारा Approved Driver Entries का हिसाब दिखता है। काम के घंटे WORK_START और WORK_STOP के जोड़े से निकाले जाते हैं।", "Only Supervisor-approved driver entries are included here. Working hours are calculated from paired WORK_START and WORK_STOP entries."],
   ["आज का हिसाब", "Today's Summary"],
