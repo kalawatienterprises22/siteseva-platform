@@ -1063,6 +1063,47 @@ const translations: Array<[string, string]> = [
   ["Driver: Assign नहीं", "ड्राइवर: नियुक्त नहीं"],
   ["Not assigned", "नियुक्त नहीं"]
 
+
+  // English equivalents for mixed-script legacy JSX labels (reverse direction).
+  ["Monthly Diesel Reconciliation", "मासिक Diesel Reconciliation"],
+  ["Payment Ledger and Monthly Statement", "Payment Ledger और Monthly Statement"],
+  ["Owner's Net Entries", "Owner की Net Entries"],
+  ["Contractor's Net Entries", "Contractor की Net Entries"],
+  ["Two-party record · INR", "TWO-PARTY RECORD · INR"],
+  ["Owner Edit of Driver's Daily Report", "Driver की Daily Report में Owner Edit"],
+  ["Average Diesel Consumption Settings", "औसत Diesel खपत सेटिंग"],
+  ["Average Diesel (litres per running hour)", "औसत Diesel (लीटर प्रति Running Hour)"],
+  ["Only the Machine Owner can change this. The Contractor can only view or request a change. No diesel estimate will be calculated if left blank. A reason is required for every change and the assigned Supervisor will be notified.", "केवल मशीन मालिक बदल सकता है। Contractor केवल देखेगा/अनुरोध करेगा। खाली रखने पर Diesel का अनुमान नहीं निकलेगा। हर बदलाव का कारण अनिवार्य है और Assignment के Supervisor को सूचना जाएगी।"],
+  ["Save Diesel Average", "Diesel औसत सेव करें"],
+  ["Machine Rental Requests", "मशीन किराये की Requests"],
+  ["Review the Contractor's request and accept or reject it. If accepted, the machine will be assigned under your name to the Contractor's project/site.", "Contractor की Request जाँचकर Accept या Reject करें। Accept करने पर मशीन आपके नाम से Contractor के Project/Site पर Assign होगी।"],
+  ["Choose your approved machine and send a request to the Driver. The assignment is created only after the Driver accepts.", "अपनी मंजूर मशीन चुनें और Driver को Request भेजें। Driver के Accept करने के बाद ही Assignment बनेगा।"],
+  ["Choose Registered Driver", "Registered Driver चुनें"],
+  ["Site / Work Name", "Site / काम का नाम"],
+  ["Send Assignment Request to Driver", "Driver को Assignment Request भेजें"],
+  ["Private Supervisor Invitation & Approval", "निजी Supervisor आमंत्रण और मंजूरी"],
+  ["Supervisor account mobile (+91)", "Supervisor का अकाउंट मोबाइल (+91)"],
+  ["Assign a Supervisor to Your Machine", "अपनी मशीन के लिए Supervisor नियुक्त करें"],
+  ["Current Supervisor: Not assigned", "मौजूदा Supervisor: नियुक्त नहीं"],
+  ["Assign / Change Supervisor", "Supervisor नियुक्त / बदलें"],
+  ["Driver: Not assigned", "Driver: नियुक्त नहीं"],
+  ["Monthly PDF / Print Report", "मासिक PDF / Print रिपोर्ट"],
+  ["Opening Stock for the Month (L)", "महीने की Opening Stock (L)"],
+  ["Reason for entering/changing Opening Stock", "Opening Stock दर्ज/बदलने का कारण"],
+  ["Save Opening Stock", "Opening Stock सेव करें"],
+  ["Final Closing Stock", "अंतिम Closing Stock"],
+  ["The full calculation is not available yet: enter Opening Stock, ask the Supervisor to verify, and fill Diesel Purchase and Closing Tank Reading in every approved Daily Report. Older/incomplete reports are kept separate.", "पूरा हिसाब अभी उपलब्ध नहीं: Opening Stock दर्ज करके Supervisor से Verify कराएँ और हर approved Daily Report में Diesel Purchase व Closing Tank Reading भरें। पुरानी/अधूरी रिपोर्ट अलग रखी गई हैं।"],
+  ["Actual = Opening Stock + approved diesel purchases for the month − final Closing Stock. Each Assignment / Site has a separate ledger.", "Formula: Actual = Opening Stock + महीने की Approved Diesel Purchase − अंतिम Closing Stock. अलग Assignment / Site का Ledger अलग रहेगा।"],
+  ["Machine details are required. The listing will first go through Admin review.", "मशीन की जानकारी भरें। Listing पहले Admin Review में जाएगी।"],
+  ["Explore machinery, materials, labour, tools, spare parts and site services.", "मशीनरी, सामग्री, Labour, Tools, Spare Parts और Site Services खोजें।"],
+  ["Hardware installation and API integration will be added in a later phase.", "Hardware installation और API Integration बाद के चरण में होंगे।"],
+  ["The reason, date, old/new values and name of the person making each change are saved.", "The reason, date, old/new values and name of the person making each change are saved."],
+  ["Private Supervisor Invitation & Approval", "निजी Supervisor आमंत्रण और मंजूरी"],
+  ["Assign a Supervisor to Your Machine", "अपनी मशीन के लिए Supervisor नियुक्त करें"],
+  ["Current Supervisor: Not assigned", "मौजूदा Supervisor: नियुक्त नहीं"],
+  ["Orrisa · Orrisa", "ओडिशा"],
+  ["OrrisaOrrisa", "ओडिशा"]
+
 ];
 
 function hasHindiScript(value: string) {
