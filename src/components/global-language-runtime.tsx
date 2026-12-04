@@ -340,6 +340,30 @@ const translations: Array<[string, string]> = [
   ["कंपनी अकाउंट निलंबित है", "Company Account Suspended"],
   ["नमस्ते", "Welcome"],
   ["साइट ऑपरेशन रिपोर्ट", "Site Operations Report"],
+  ["नई Requirement पोस्ट करें", "Post a New Requirement"],
+  ["आपकी चुनी Category और Geographic Range के Eligible Members को ही Notification Queue होगी।", "Only eligible members matching your selected category and geographic range will be added to the notification queue."],
+  ["जैसे 500 CFT गिट्टी की जरूरत", "e.g. 500 CFT gravel required"],
+  ["सभी संबंधित Subcategories", "All relevant subcategories"],
+  ["सभी संबंधित Types", "All relevant types"],
+  ["Requirement का पूरा Description", "Full description of the requirement"],
+  ["जमशेदपुर, झारखंड", "Jamshedpur, Jharkhand"],
+  ["Location Pin (अनिवार्य)", "Location Pin (Required)"],
+  ["GPS से Location लें या Latitude और Longitude भरें। Browser आपकी अनुमति माँगेगा।", "Get your location using GPS or enter Latitude and Longitude. Your browser will ask for permission."],
+  ["मेरी Location चुनें", "Use My Location"],
+  ["पहले Location Pin/GPS से Latitude और Longitude चुनें।", "First select your Latitude and Longitude using Location Pin/GPS."],
+  ["इस डिवाइस में Location उपलब्ध नहीं है।", "Location is not available on this device."],
+  ["Location permission दें या Latitude/Longitude खुद भरें।", "Allow location permission or enter Latitude/Longitude manually."],
+  ["Notification Geographic Range — अनिवार्य", "Notification Geographic Range — Required"],
+  ["अपने क्षेत्र से Radius", "Radius from your location"],
+  ["केवल पूरा State", "Entire State only"],
+  ["अपने चुने हुए कई States", "Multiple selected States"],
+  ["States चुनें (एक से अधिक)", "Select States (multiple)"],
+  ["ठेकेदार / Supplier / Service Provider", "Contractor / Supplier / Service Provider"],
+  ["Requirement पोस्ट करें", "Post Requirement"],
+  ["पोस्ट हो रहा है…", "Posting…"],
+  ["Requirement पोस्ट नहीं हुई।", "Requirement could not be posted."],
+  ["पहले Location Pin/GPS से Latitude और Longitude चुनें।", "First select Latitude and Longitude using Location Pin/GPS."],
+  ["Network समस्या।", "Network error."],
 ];
 
 function translateText(value: string) {
@@ -360,7 +384,7 @@ export function GlobalLanguageRuntime() {
     const translateNode = (node: Text) => {
       const parent = node.parentElement;
       if (!parent || ["SCRIPT", "STYLE", "NOSCRIPT", "TEXTAREA"].includes(parent.tagName) ||
-          parent.closest("input,textarea,select,[data-no-translate]")) return;
+          parent.closest("input,textarea,[data-no-translate]")) return;
       const current = node.nodeValue || "";
       const next = translateText(current);
       if (next !== current) node.nodeValue = next;
