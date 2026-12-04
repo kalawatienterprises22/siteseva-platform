@@ -246,3 +246,80 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .global-language{backdrop-filter:blur(12px)}
 @media(max-width:760px){.market-header-inner{flex-wrap:wrap;padding-top:10px;padding-bottom:11px}.header-actions{margin-left:auto;flex-wrap:wrap;justify-content:flex-end}.desktop-nav{order:4;width:100%;overflow-x:auto;padding:3px 0 5px}.marketplace-access{min-height:36px;padding:0 11px}.dashboard-header{border-radius:16px}.hero-actions a,.dashboard-header a,.panel a.secondary,.panel a.primary,.button-row a{min-height:42px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+
+/* Premium login experience — shared by User and Super Admin portals. */
+.login-page{
+  position:relative;isolation:isolate;display:grid;place-items:center;
+  width:100%;max-width:none;min-height:100svh;margin:0;padding:42px 20px;
+  overflow:hidden;
+  background:
+    radial-gradient(ellipse at 12% 18%,rgba(242,140,40,.19),transparent 34%),
+    radial-gradient(ellipse at 88% 82%,rgba(67,112,157,.28),transparent 38%),
+    linear-gradient(135deg,#0b1c30 0%,#142f4d 52%,#0c2038 100%);
+}
+.login-page:before,.login-page:after{
+  content:"";position:absolute;z-index:-1;border:1px solid rgba(255,255,255,.075);
+  border-radius:50%;pointer-events:none
+}
+.login-page:before{width:560px;height:560px;top:-330px;right:-170px}
+.login-page:after{width:420px;height:420px;bottom:-285px;left:-150px}
+.login-panel{
+  width:min(100%,470px);max-width:470px;margin:0;padding:clamp(25px,5vw,42px);
+  border:1px solid rgba(255,255,255,.68);border-radius:25px;
+  background:rgba(255,255,255,.975);
+  box-shadow:0 28px 90px rgba(0,0,0,.32),0 3px 12px rgba(255,255,255,.08) inset;
+  backdrop-filter:blur(18px)
+}
+.login-brand{display:flex;align-items:center;gap:12px;margin-bottom:30px}
+.login-brand-mark{
+  display:grid;place-items:center;width:48px;height:48px;flex:0 0 48px;
+  border-radius:15px;background:linear-gradient(145deg,#f6a34d,#df7620);
+  color:#fff;font-size:27px;font-weight:950;letter-spacing:-.08em;
+  box-shadow:0 9px 22px rgba(224,119,31,.27)
+}
+.login-brand>span:last-child{display:grid;gap:4px}
+.login-brand strong{color:#142d4e;font-size:19px;font-weight:950;letter-spacing:.075em;line-height:1}
+.login-brand small{color:#8390a0;font-size:8px;font-weight:850;letter-spacing:.14em}
+.login-topline{align-items:center;margin-bottom:12px}
+.login-topline .eyebrow{color:#c87322;font-size:10px;letter-spacing:.13em}
+.login-panel h1{margin:14px 0 9px;color:#142d4e;font-size:clamp(29px,5vw,37px);font-weight:850;letter-spacing:-.045em;line-height:1.13}
+.login-panel>p:not(.small-note){margin:0;color:#718096;font-size:13px;line-height:1.75}
+.login-panel .language-switch{background:#f0f3f7;border:1px solid #e7ebf1;border-radius:10px}
+.login-panel .language-option{font-weight:800}
+.login-panel .language-option.active{background:#142d4e!important;box-shadow:0 3px 8px rgba(20,45,78,.2)}
+.login-panel .login-form{gap:9px;margin-top:25px}
+.login-panel .login-form label{margin-top:7px;color:#344b66;font-size:12px;font-weight:800}
+.login-panel .login-form input{
+  min-height:51px;padding:14px 15px;border:1px solid #dce4ed;border-radius:12px;
+  background:#f8fafc;color:#142d4e;font-size:15px;transition:border-color .18s,box-shadow .18s,background .18s
+}
+.login-panel .login-form input:focus{
+  outline:0;border-color:#e78a32;background:#fff;
+  box-shadow:0 0 0 4px rgba(232,133,43,.13)
+}
+.login-panel .login-form button[type=submit]{
+  min-height:52px;margin-top:14px;border:0;border-radius:12px;
+  background:linear-gradient(110deg,#f09a42 0%,#e27b24 55%,#cc681b 100%);
+  color:#fff;font-size:14px;font-weight:900;letter-spacing:.01em;
+  box-shadow:0 10px 22px rgba(218,119,35,.25)
+}
+.login-panel .login-form button[type=submit]:hover:not(:disabled){
+  transform:translateY(-1px);box-shadow:0 13px 26px rgba(218,119,35,.32)
+}
+.login-panel .login-form button[type=submit]:disabled{opacity:.68}
+.login-panel .small-note{
+  margin:20px 0 0;padding-top:16px;border-top:1px solid #edf0f4;
+  color:#8995a4;font-size:10px;line-height:1.7
+}
+.login-panel .error{margin:7px 0 0;font-size:12px;line-height:1.6}
+@media(max-width:520px){
+  .login-page{min-height:100svh;padding:22px 15px}
+  .login-panel{padding:25px 21px;border-radius:21px}
+  .login-brand{margin-bottom:25px}
+  .login-topline{gap:9px}
+  .login-panel h1{font-size:30px}
+}
+@media(prefers-reduced-motion:reduce){
+  .login-panel .login-form input,.login-panel .login-form button{transition:none}
+}
