@@ -1133,9 +1133,16 @@ function translateText(value: string, language: "hi" | "en") {
       ? [[left, right] as [string, string]]
       : [[right, left] as [string, string]];
   });
+  const ordered = directed.sort((a, b) => b[0].length - a[0].length);
   let result = value;
-  for (const [source, target] of directed.sort((a, b) => b[0].length - a[0].length)) {
-    if (source && result.includes(source)) result = result.split(source).join(target);
+  // A legacy phrase can first become mixed-script and then resolve to a
+  // fully localized phrase. Run bounded passes so the final text is clean.
+  for (let pass = 0; pass < 3; pass += 1) {
+    const before = result;
+    for (const [source, target] of ordered) {
+      if (source && result.includes(source)) result = result.split(source).join(target);
+    }
+    if (result === before) break;
   }
   return result;
 }
