@@ -1,3 +1,6 @@
 {
-  "ignoreCommand": "if [ -d .site-seva-driver-patch ]; then exit 0; else exit 1; fi"
+  "ignoreCommand": "if [ -d .site-seva-driver-patch ]; then exit 0; else exit 1; fi",
+  "regions": [
+    "bom1"
+  ]
 }
