@@ -495,15 +495,64 @@ const translations: Array<[string, string]> = [
   ["My Profile & Settings", "मेरी प्रोफाइल और सेटिंग्स"],
   ["Account and settings", "खाता और सेटिंग्स"]
 
+  ["Equipment", "मशीनरी"],
+  ["Workforce", "मैनपावर"],
+  ["Search", "खोजें"],
+  ["INDIA'S COMPLETE CONSTRUCTION NETWORK", "भारत का संपूर्ण निर्माण नेटवर्क"],
+  ["Every Site Requirement,", "साइट की हर ज़रूरत,"],
+  ["In One Place.", "एक ही जगह पर।"],
+  ["From machinery and materials to manpower, contractors and work opportunities — connect every part of your construction project through one network.", "मशीनरी और सामग्री से लेकर मैनपावर, ठेकेदारों और काम के अवसरों तक — अपने निर्माण प्रोजेक्ट के हर हिस्से को एक नेटवर्क से जोड़ें।"],
+  ["Business-focused network", "व्यवसाय-केंद्रित नेटवर्क"],
+  ["Admin-reviewed listings", "एडमिन द्वारा जाँची गई लिस्टिंग"],
+  ["Built for Indian projects", "भारतीय परियोजनाओं के लिए बना"],
+  ["List Machinery", "मशीन लिस्ट करें"],
+  ["View details →", "विवरण देखें →"],
+  ["APPROVED LISTING", "स्वीकृत लिस्टिंग"],
+  ["OTHER", "अन्य"],
+  ["Contact for rate", "दर के लिए संपर्क करें"],
+  ["No approved machinery listings yet.", "अभी कोई स्वीकृत मशीनरी लिस्टिंग नहीं है।"],
+  ["When owners submit listings and Admin approves them, they will appear here.", "मालिकों द्वारा लिस्टिंग जमा करने और एडमिन की मंजूरी के बाद वे यहाँ दिखाई देंगी।"],
+  ["No published work opportunities yet. Approved work posts will appear here.", "अभी काम के अवसर प्रकाशित नहीं हुए हैं। स्वीकृत कार्य पोस्ट यहाँ दिखाई देंगे।"],
+  ["SiteSeva is designed to help contractors, owners, suppliers and skilled professionals discover opportunities with clearer information and safer workflows.", "SiteSeva ठेकेदारों, मालिकों, सप्लायरों और कुशल पेशेवरों को स्पष्ट जानकारी और सुरक्षित प्रक्रिया के साथ अवसर खोजने में मदद करता है।"],
+  ["Listings and work posts enter a review process before public display.", "लिस्टिंग और काम की पोस्ट सार्वजनिक होने से पहले समीक्षा प्रक्रिया से गुजरती हैं।"],
+  ["Find opportunities and resources by project location.", "परियोजना के स्थान के अनुसार अवसर और संसाधन खोजें।"],
+  ["Separate account roles and protected business workspaces.", "हर भूमिका के लिए अलग अकाउंट और सुरक्षित व्यावसायिक डैशबोर्ड।"],
+  ["Marketplace", "मार्केटप्लेस"],
+  ["Machinery · Materials · Manpower · Contracts · Services", "मशीनरी · सामग्री · मैनपावर · कॉन्ट्रैक्ट · सेवाएँ"],
+  ["Search machinery, materials, services...", "मशीनरी, सामग्री और सेवाएँ खोजें..."],
+  ["What does your site need today?", "आज आपकी साइट को किस चीज़ की ज़रूरत है?"],
+  ["Explore the network", "नेटवर्क देखें"],
+  ["Everything your site needs", "आपकी साइट की हर ज़रूरत"],
+  ["Featured machinery", "चुनिंदा मशीनरी"],
+  ["Latest work opportunities", "काम के नवीनतम अवसर"],
+  ["Private work posts published after admin review.", "एडमिन समीक्षा के बाद प्रकाशित निजी कार्य पोस्ट।"],
+  ["Built on trust", "विश्वास पर आधारित"],
+  ["A better way to connect construction businesses.", "निर्माण व्यवसायों को जोड़ने का बेहतर तरीका।"],
+  ["Admin-reviewed publishing", "एडमिन समीक्षा के बाद प्रकाशन"],
+  ["Location-aware discovery", "स्थान के अनुसार खोज"],
+  ["Role-based access", "भूमिका-आधारित पहुँच"],
+  ["Join the network", "नेटवर्क से जुड़ें"],
+  ["Bring your construction business online.", "अपने निर्माण व्यवसाय को ऑनलाइन लाएँ।"],
+  ["Create an account to connect with India's construction ecosystem.", "भारत के निर्माण क्षेत्र से जुड़ने के लिए खाता बनाएँ।"],
+  ["Get started with SiteSeva →", "SiteSeva के साथ शुरुआत करें →"],
+  ["All rights reserved.", "सर्वाधिकार सुरक्षित।"],
+  ["Built for India's construction industry.", "भारत के निर्माण उद्योग के लिए बनाया गया।"]
+
 ];
 
 function translateText(value: string, language: "hi" | "en") {
   let result = value;
   // Translate in either direction. Longest phrases first prevent partial matches.
-  const directed = language === "en"
-    ? translations
-    : translations.map(([hi, en]) => [en, hi] as [string, string]);
-  const ordered = [...directed]
+  // Normalize legacy entries: older rows were Hindi→English while newer rows
+  // were added English→Hindi. Detect the Devanagari side before selecting direction.
+  const directed = translations.flatMap(([left, right]) => {
+    const leftIsHindi = /[\\u0900-\\u097F]/.test(left);
+    const rightIsHindi = /[\\u0900-\\u097F]/.test(right);
+    if (leftIsHindi && !rightIsHindi) return language === "en" ? [[left, right] as [string, string]] : [[right, left] as [string, string]];
+    if (rightIsHindi && !leftIsHindi) return language === "en" ? [[right, left] as [string, string]] : [[left, right] as [string, string]];
+    return [];
+  });
+  const ordered = directed
     .filter(([source, target]) => source !== target)
     .sort((a, b) => b[0].length - a[0].length);
   for (const [source, target] of ordered) {
