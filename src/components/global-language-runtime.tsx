@@ -42,30 +42,65 @@ function translateText(value: string) {
 
 export function GlobalLanguageRuntime() {
   useEffect(() => {
-    const getLanguage = () => document.cookie.split("; ").find((item) => item.startsWith("siteSevaLanguage="))?.split("=")[1] || "hi";
-    const apply = () => {
-      const english = getLanguage() === "en";
-      document.documentElement.lang = english ? "en" : "hi";
-      if (!english) return;
-      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-      const nodes: Text[] = [];
-      while (walker.nextNode()) nodes.push(walker.currentNode as Text);
-      for (const node of nodes) {
-        const parent = node.parentElement;
-        if (!parent || ["SCRIPT","STYLE","NOSCRIPT","TEXTAREA"].includes(parent.tagName) || parent.closest("input,textarea,select,[data-no-translate]")) continue;
-        const next = translateText(node.nodeValue || "");
-        if (next !== node.nodeValue) node.nodeValue = next;
-      }
-      document.querySelectorAll<HTMLElement>("[placeholder],[aria-label],[title]").forEach((el) => {
-        for (const attr of ["placeholder","aria-label","title"]) {
-          const value = el.getAttribute(attr);
-          if (value) el.setAttribute(attr, translateText(value));
-        }
-      });
+    const getLanguage = () =>
+      document.cookie.split("; ").find((item) => item.startsWith("siteSevaLanguage="))?.split("=")[1] || "hi";
+
+    const translateNode = (node: Text) => {
+      const parent = node.parentElement;
+      if (!parent || ["SCRIPT", "STYLE", "NOSCRIPT", "TEXTAREA"].includes(parent.tagName) ||
+          parent.closest("input,textarea,select,[data-no-translate]")) return;
+      const current = node.nodeValue || "";
+      const next = translateText(current);
+      if (next !== current) node.nodeValue = next;
     };
-    apply();
-    const observer = new MutationObserver(() => apply());
-    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+
+    const translateAttributes = (element: Element) => {
+      if (!(element instanceof HTMLElement) || element.closest("[data-no-translate]")) return;
+      for (const attribute of ["placeholder", "aria-label", "title"]) {
+        const current = element.getAttribute(attribute);
+        if (current) {
+          const next = translateText(current);
+          if (next !== current) element.setAttribute(attribute, next);
+        }
+      }
+    };
+
+    const translateSubtree = (root: Node) => {
+      if (root.nodeType === Node.TEXT_NODE) {
+        translateNode(root as Text);
+        return;
+      }
+      if (!(root instanceof Element)) return;
+      translateAttributes(root);
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) translateNode(walker.currentNode as Text);
+      root.querySelectorAll<HTMLElement>("[placeholder],[aria-label],[title]").forEach(translateAttributes);
+    };
+
+    const english = getLanguage() === "en";
+    document.documentElement.lang = english ? "en" : "hi";
+    if (!english) return;
+
+    // Translate the initial page once; later React updates are handled incrementally.
+    translateSubtree(document.body);
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        if (record.type === "characterData" && record.target.nodeType === Node.TEXT_NODE) {
+          translateNode(record.target as Text);
+        } else if (record.type === "attributes" && record.target instanceof Element) {
+          translateAttributes(record.target);
+        } else if (record.type === "childList") {
+          record.addedNodes.forEach(translateSubtree);
+        }
+      }
+    });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ["placeholder", "aria-label", "title"],
+    });
     return () => observer.disconnect();
   }, []);
   return null;
