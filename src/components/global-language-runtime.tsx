@@ -1021,7 +1021,7 @@ function translateText(value: string, language: "hi" | "en") {
     // discarded them whenever both sides contained at least one Hindi letter.
     let sourceIsLeft: boolean;
     if (leftHindi !== rightHindi) {
-      sourceIsLeft = language === "en" ? rightHindi : !rightHindi;
+      sourceIsLeft = language === "en" ? leftHindi : !leftHindi;
     } else if (leftHindi && rightHindi && leftLatin !== rightLatin) {
       sourceIsLeft = leftLatin;
       if (language === "en") sourceIsLeft = !sourceIsLeft;
