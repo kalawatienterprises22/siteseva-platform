@@ -493,8 +493,7 @@ const translations: Array<[string, string]> = [
   ["Notifications", "सूचनाएँ"],
   ["Notification Settings", "नोटिफिकेशन सेटिंग्स"],
   ["My Profile & Settings", "मेरी प्रोफाइल और सेटिंग्स"],
-  ["Account and settings", "खाता और सेटिंग्स"]
-
+  ["Account and settings", "खाता और सेटिंग्स"],
   ["Equipment", "मशीनरी"],
   ["Workforce", "मैनपावर"],
   ["Search", "खोजें"],
