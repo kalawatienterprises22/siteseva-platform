@@ -385,7 +385,26 @@ const translations: Array<[string, string]> = [
   ["My Profile & Settings", "मेरी प्रोफाइल और सेटिंग्स"],
   ["India's Complete Construction Network", "भारत का संपूर्ण निर्माण नेटवर्क"],
   ["MACHINE_OWNER", "मशीन मालिक"],
-  ["VERIFIED", "सत्यापित"]
+  ["VERIFIED", "सत्यापित"],
+
+  ["आपका कार्यक्षेत्र", "Your Workspace"],
+  ["आपकी भूमिका:", "Your Role:"],
+  ["मशीन मालिक", "Machine Owner"],
+  ["पूरी मशीन लिस्टिंग खोलें", "Open Full Machine Listing"],
+  ["मशीन की पूरी जानकारी, किराया/कीमत और Gallery की फोटो एक ही फॉर्म में जोड़ें। अब डैशबोर्ड से अलग अधूरा फॉर्म उपलब्ध नहीं है।", "Add full machine details, rental/price information and gallery photos in one form. A separate incomplete form is no longer available from the dashboard."],
+  ["नई Requirement पोस्ट करें", "Post a New Requirement"],
+  ["+ नई Requirement पोस्ट करें", "+ Post a New Requirement"],
+  ["+ मशीन लिस्टिंग", "+ Machine Listing"],
+  ["प्रोफाइल:", "Profile:"],
+  ["सत्यापन:", "Verification:"],
+  ["लॉग आउट", "Log out"],
+  ["मशीनरी / वाहन लिस्ट करें", "List Machinery / Vehicles"],
+  ["नया टेंडर / काम पोस्ट करें", "Post a New Tender / Job"],
+  ["मशीन मालिक डैशबोर्ड", "Machine Owner Dashboard"],
+  ["मशीन सूचीबद्ध करें", "List a Machine"],
+  ["आपका भूमिका-आधारित कार्यक्षेत्र।", "Your role-based business workspace."],
+  ["हर परियोजना के लिए एक कार्यक्षेत्र।", "One workspace for every project."],
+  ["SITE SEVA · सुरक्षित उपयोगकर्ता पोर्टल", "SITE SEVA · SECURE USER PORTAL"]
 
 ];
 
