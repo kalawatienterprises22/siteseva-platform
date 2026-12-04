@@ -965,6 +965,45 @@ const translations: Array<[string, string]> = [
   ["निजी Supervisor आमंत्रण और मंजूरी", "निजी सुपरवाइज़र आमंत्रण और स्वीकृति"],
   ["Supervisor के मौजूदा SITE SEVA अकाउंट के मोबाइल नंबर पर निजी आमंत्रण भेजें। नंबर का अकाउंट मौजूद है या नहीं, यह जानकारी यहाँ नहीं दिखाई जाएगी। Supervisor लॉगिन करके आमंत्रण स्वीकार करेगा; अंतिम मंजूरी और Assignment आप ही करेंगे। आमंत्रण 7 दिन मान्य रहेगा।", "सुपरवाइज़र के मौजूदा SITE SEVA खाते के मोबाइल नंबर पर निजी आमंत्रण भेजें। यहाँ यह जानकारी नहीं दिखाई जाएगी कि उस नंबर पर खाता मौजूद है या नहीं। सुपरवाइज़र लॉगिन करके आमंत्रण स्वीकार करेगा; अंतिम स्वीकृति और नियुक्ति आप ही करेंगे। आमंत्रण 7 दिन तक मान्य रहेगा।"]
 
+
+  ["मासिक Diesel Reconciliation", "मासिक डीजल मिलान"],
+  ["Payment Ledger और Monthly Statement", "भुगतान खाता और मासिक विवरण"],
+  ["Owner की Net Entries", "मालिक की कुल प्रविष्टियाँ"],
+  ["Contractor की Net Entries", "ठेकेदार की कुल प्रविष्टियाँ"],
+  ["TWO-PARTY RECORD · INR", "दो-पक्षीय रिकॉर्ड · रुपये"],
+  ["यहाँ दर्ज रकम केवल दोनों पक्षों की पुष्टि के बाद Confirmed होगी। यह UPI/बैंक भुगतान नहीं करता।", "यहाँ दर्ज रकम दोनों पक्षों की पुष्टि के बाद ही पक्की होगी। इससे UPI या बैंक भुगतान नहीं होता।"],
+  ["Owner की edit पुरानी रिपोर्ट को overwrite नहीं करती। नई Revision बनती है और नियुक्त Supervisor की Verification के बाद ही Approved होगी।", "मालिक का बदलाव पुरानी रिपोर्ट को नहीं मिटाता। नया संशोधन बनता है और नियुक्त सुपरवाइज़र के सत्यापन के बाद ही मंजूर होगा।"],
+  ["Driver की Daily Report में Owner Edit", "ड्राइवर की दैनिक रिपोर्ट में मालिक द्वारा सुधार"],
+  ["औसत Diesel खपत सेटिंग", "औसत डीजल खपत सेटिंग"],
+  ["औसत Diesel (लीटर प्रति Running Hour)", "औसत डीजल (लीटर प्रति मशीन चलने का घंटा)"],
+  ["केवल मशीन मालिक बदल सकता है। Contractor केवल देखेगा/अनुरोध करेगा। खाली रखने पर Diesel का अनुमान नहीं निकलेगा। हर बदलाव का कारण अनिवार्य है और Assignment के Supervisor को सूचना जाएगी।", "इसे केवल मशीन मालिक बदल सकता है। ठेकेदार केवल देख या बदलाव का अनुरोध कर सकता है। खाली रखने पर डीजल का अनुमान नहीं निकलेगा। हर बदलाव का कारण देना जरूरी है और असाइनमेंट के सुपरवाइज़र को सूचना जाएगी।"],
+  ["Diesel औसत सेव करें", "डीजल का औसत सेव करें"],
+  ["मशीन किराये की Requests", "मशीन किराये के अनुरोध"],
+  ["Contractor की Request जाँचकर Accept या Reject करें। Accept करने पर मशीन आपके नाम से Contractor के Project/Site पर Assign होगी।", "ठेकेदार का अनुरोध जाँचकर स्वीकार या अस्वीकार करें। स्वीकार करने पर मशीन आपके नाम से ठेकेदार की परियोजना या साइट पर नियुक्त होगी।"],
+  ["अपनी मंजूर मशीन चुनें और Driver को Request भेजें। Driver के Accept करने के बाद ही Assignment बनेगा।", "अपनी स्वीकृत मशीन चुनकर ड्राइवर को अनुरोध भेजें। ड्राइवर के स्वीकार करने के बाद ही नियुक्ति बनेगी।"],
+  ["निजी Supervisor आमंत्रण और मंजूरी", "निजी सुपरवाइज़र आमंत्रण और स्वीकृति"],
+  ["Supervisor के मौजूदा SITE SEVA अकाउंट के मोबाइल नंबर पर निजी आमंत्रण भेजें। नंबर का अकाउंट मौजूद है या नहीं, यह जानकारी यहाँ नहीं दिखाई जाएगी। Supervisor लॉगिन करके आमंत्रण स्वीकार करेगा; अंतिम मंजूरी और Assignment आप ही करेंगे। आमंत्रण 7 दिन मान्य रहेगा।", "सुपरवाइज़र के मौजूदा SITE SEVA खाते के मोबाइल नंबर पर निजी आमंत्रण भेजें। यहाँ यह जानकारी नहीं दिखाई जाएगी कि उस नंबर पर खाता मौजूद है या नहीं। सुपरवाइज़र लॉगिन करके आमंत्रण स्वीकार करेगा; अंतिम स्वीकृति और नियुक्ति आप ही करेंगे। आमंत्रण 7 दिन तक मान्य रहेगा।"],
+  ["अपनी मशीन के लिए Supervisor नियुक्त करें", "अपनी मशीन पर सुपरवाइज़र नियुक्त करें"],
+  ["ठेकेदार के नियुक्त Supervisor के अलावा मालिक भी Assignment के लिए Supervisor नियुक्त या बदल सकता है। हर बदलाव का कारण और Audit History सुरक्षित होगी।", "ठेकेदार द्वारा नियुक्त सुपरवाइज़र के अलावा मशीन मालिक भी सुपरवाइज़र नियुक्त या बदल सकता है। हर बदलाव का कारण और ऑडिट इतिहास सुरक्षित रहेगा।"],
+  ["मालिक या Driver के बदलाव को Reason और पुरानी/नई वैल्यू देखकर Verify या Reject करें।", "मालिक या ड्राइवर के बदलाव का कारण और पुरानी/नई वैल्यू देखकर सत्यापित या अस्वीकार करें।"],
+  ["हर बदलाव का Reason, तारीख, पुरानी/नई वैल्यू और बदलाव करने वाले का नाम सुरक्षित रहता है।", "हर बदलाव का कारण, तारीख, पुरानी और नई वैल्यू तथा बदलाव करने वाले व्यक्ति का नाम सुरक्षित रहता है।"],
+  ["मशीन मालिक · ड्राइवर की सहमति", "मशीन मालिक · ड्राइवर की सहमति"],
+  ["Assigned Machines की Live Location", "नियुक्त मशीनों की लाइव लोकेशन"],
+  ["Refresh Location", "लोकेशन रीफ्रेश करें"],
+  ["No Live Location", "लाइव लोकेशन उपलब्ध नहीं"],
+  ["Live / Recent", "लाइव / हाल की लोकेशन"],
+  ["Driver location sharing is off.", "ड्राइवर की लोकेशन साझा करना बंद है।"],
+  ["Driver की Location Sharing बंद है।", "ड्राइवर की लोकेशन साझा करना बंद है।"],
+  ["Driver: नियुक्त नहीं", "ड्राइवर: नियुक्त नहीं"],
+  ["Machine Assignments", "मशीन नियुक्तियाँ"],
+  ["Current Supervisor: नियुक्त नहीं", "वर्तमान सुपरवाइज़र: नियुक्त नहीं"],
+  ["Supervisor चुनें", "सुपरवाइज़र चुनें"],
+  ["Reason for change (required)", "बदलाव का कारण (अनिवार्य)"],
+  ["Add / Re-upload Photos for This Machine", "इस मशीन की फोटो जोड़ें / दोबारा अपलोड करें"],
+  ["5/5 photos uploaded. Maximum 5 photos, up to 8 MB each.", "5/5 फोटो अपलोड हैं। अधिकतम 5 फोटो, हर फोटो 8 MB तक।"],
+  ["No machine photos uploaded yet.", "अभी मशीन की कोई फोटो अपलोड नहीं हुई है।"],
+  ["OrrisaOrrisa", "ओडिशा"]
+
 ];
 
 function hasHindiScript(value: string) {
@@ -975,9 +1014,24 @@ function translateText(value: string, language: "hi" | "en") {
   const directed = translations.flatMap(([left, right]) => {
     const leftHindi = hasHindiScript(left);
     const rightHindi = hasHindiScript(right);
-    if (leftHindi === rightHindi) return [];
-    if (language === "en") return leftHindi ? [[left, right] as [string, string]] : [[right, left] as [string, string]];
-    return leftHindi ? [[right, left] as [string, string]] : [[left, right] as [string, string]];
+    const leftLatin = /[A-Za-z]/.test(left);
+    const rightLatin = /[A-Za-z]/.test(right);
+
+    // Mixed Hindi-English source phrases must still translate. Older logic
+    // discarded them whenever both sides contained at least one Hindi letter.
+    let sourceIsLeft: boolean;
+    if (leftHindi !== rightHindi) {
+      sourceIsLeft = language === "en" ? rightHindi : !rightHindi;
+    } else if (leftHindi && rightHindi && leftLatin !== rightLatin) {
+      sourceIsLeft = leftLatin;
+      if (language === "en") sourceIsLeft = !sourceIsLeft;
+    } else {
+      return [];
+    }
+
+    return sourceIsLeft
+      ? [[left, right] as [string, string]]
+      : [[right, left] as [string, string]];
   });
   let result = value;
   for (const [source, target] of directed.sort((a, b) => b[0].length - a[0].length)) {
