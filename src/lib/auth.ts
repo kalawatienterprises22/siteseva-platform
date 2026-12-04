@@ -10,7 +10,9 @@ const SESSION_TTL_SECONDS = 60 * 60 * 12;
 const MAX_LOGIN_ATTEMPTS = 10;
 const LOCK_AFTER_FAILURES = 8;
 const LOCK_MINUTES = 15;
-const DUMMY_HASH_PROMISE = bcrypt.hash("not-a-real-site-seva-account-password", 12);
+// Precomputed cost-12 hash of a throwaway string, compared against when no account matches so
+// response timing does not reveal which mobile numbers exist. Hashing it at startup cost ~300ms per cold start.
+const DUMMY_HASH = "$2b$12$FgOkuvX60mNjsfupsYrHu.e3EiPHBllGXwzuktEYOgmj9xAMapVHu";
 
 export type Portal = "common" | "super-admin";
 
@@ -68,26 +70,28 @@ export async function loginWithPassword(
   const fingerprints = getRequestFingerprints(request);
   const identifierFingerprint = fingerprint(input.mobile);
 
-  const rate = await db.query<{ count: number }>(
-    `SELECT count(*)::int AS count
-       FROM app_login_attempts
-      WHERE attempted_at > now() - interval '15 minutes'
-        AND (identifier_fingerprint = $1 OR ip_fingerprint = $2)`,
-    [identifierFingerprint, fingerprints.ip],
-  );
+  const [rate, lookup] = await Promise.all([
+    db.query<{ count: number }>(
+      `SELECT count(*)::int AS count
+         FROM app_login_attempts
+        WHERE attempted_at > now() - interval '15 minutes'
+          AND (identifier_fingerprint = $1 OR ip_fingerprint = $2)`,
+      [identifierFingerprint, fingerprints.ip],
+    ),
+    db.query<{
+      id: string;
+      password_hash: string;
+      status: string;
+      failed_login_count: number;
+      locked_until: Date | null;
+    }>("SELECT * FROM app_auth_lookup($1)", [input.mobile]),
+  ]);
   if ((rate.rows[0]?.count ?? 0) >= MAX_LOGIN_ATTEMPTS) {
     return { ok: false, status: 429, message: "बहुत अधिक प्रयास हुए हैं। 15 मिनट बाद दोबारा प्रयास करें।" };
   }
 
-  const lookup = await db.query<{
-    id: string;
-    password_hash: string;
-    status: string;
-    failed_login_count: number;
-    locked_until: Date | null;
-  }>("SELECT * FROM app_auth_lookup($1)", [input.mobile]);
   const account = lookup.rows[0];
-  const storedHash = account?.password_hash ?? await DUMMY_HASH_PROMISE;
+  const storedHash = account?.password_hash ?? DUMMY_HASH;
   const passwordMatches = await bcrypt.compare(input.password, storedHash);
   const currentlyLocked = Boolean(account?.locked_until && new Date(account.locked_until).getTime() > Date.now());
 
@@ -135,18 +139,20 @@ export async function loginWithPassword(
     await client.query("BEGIN");
     await setUserContext(client, account.id);
 
-    const roleResult = await client.query<{ role_key: string }>(
-      `SELECT r.role_key
-         FROM app_user_roles ur
-         JOIN app_roles r ON r.id = ur.role_id
-        WHERE ur.user_id = $1`,
+    const profile = await client.query<{ display_name: string; mfa_enabled: boolean; roles: string[] }>(
+      `SELECT u.display_name,
+              u.mfa_enabled,
+              array(
+                SELECT r.role_key
+                  FROM app_user_roles ur
+                  JOIN app_roles r ON r.id = ur.role_id
+                 WHERE ur.user_id = u.id
+              ) AS roles
+         FROM app_users u
+        WHERE u.id = $1`,
       [account.id],
     );
-    roles = roleResult.rows.map((row) => row.role_key);
-    const profile = await client.query<{ display_name: string; mfa_enabled: boolean }>(
-      "SELECT display_name, mfa_enabled FROM app_users WHERE id = $1",
-      [account.id],
-    );
+    roles = profile.rows[0]?.roles ?? [];
     displayName = profile.rows[0]?.display_name ?? "User";
     mfaEnabled = profile.rows[0]?.mfa_enabled === true;
 
@@ -173,26 +179,31 @@ export async function loginWithPassword(
     }
 
     await client.query(
-      `UPDATE app_users
-          SET failed_login_count = 0, locked_until = NULL, updated_at = now()
-        WHERE id = $1`,
-      [account.id],
-    );
-    await client.query(
-      `INSERT INTO app_sessions
-        (id, user_id, token_hash, expires_at, ip_fingerprint, user_agent_fingerprint)
-       VALUES ($1, $2, $3, $4, $5, $6)`,
-      [sessionId, account.id, sha256(token), expiresAt, fingerprints.ip, fingerprints.userAgent],
-    );
-    await client.query(
-      "INSERT INTO app_login_attempts (identifier_fingerprint, ip_fingerprint, succeeded) VALUES ($1, $2, true)",
-      [identifierFingerprint, fingerprints.ip],
-    );
-    await client.query(
-      `INSERT INTO app_audit_logs
-        (actor_user_id, actor_role_key, action, target_type, target_id, outcome, details)
-       VALUES ($1, $2, 'AUTH_LOGIN', 'USER', $1, 'SUCCESS', '{}'::jsonb)`,
-      [account.id, roles.includes("SUPER_ADMIN") ? "SUPER_ADMIN" : roles[0]],
+      `WITH reset_user AS (
+         UPDATE app_users
+            SET failed_login_count = 0, locked_until = NULL, updated_at = now()
+          WHERE id = $1::uuid
+       ), new_session AS (
+         INSERT INTO app_sessions
+           (id, user_id, token_hash, expires_at, ip_fingerprint, user_agent_fingerprint)
+         VALUES ($2::uuid, $1::uuid, $3, $4, $5::text, $6)
+       ), attempt AS (
+         INSERT INTO app_login_attempts (identifier_fingerprint, ip_fingerprint, succeeded)
+         VALUES ($7, $5::text, true)
+       )
+       INSERT INTO app_audit_logs
+         (actor_user_id, actor_role_key, action, target_type, target_id, outcome, details)
+       VALUES ($1::uuid, $8, 'AUTH_LOGIN', 'USER', $1::text, 'SUCCESS', '{}'::jsonb)`,
+      [
+        account.id,
+        sessionId,
+        sha256(token),
+        expiresAt,
+        fingerprints.ip,
+        fingerprints.userAgent,
+        identifierFingerprint,
+        roles.includes("SUPER_ADMIN") ? "SUPER_ADMIN" : roles[0],
+      ],
     );
     await client.query("COMMIT");
   } catch {
@@ -245,35 +256,38 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
   try {
     await client.query("BEGIN");
     await setUserContext(client, session.user_id);
-    const current = await client.query<{ id: string; display_name: string }>(
-      `SELECT u.id, u.display_name
-         FROM app_sessions s
-         JOIN app_users u ON u.id = s.user_id
-        WHERE s.id = $1 AND s.user_id = $2
-          AND s.token_hash = $3 AND s.revoked_at IS NULL
-          AND s.expires_at > now() AND u.status = 'ACTIVE'`,
+    const current = await client.query<{ id: string; display_name: string; roles: string[] }>(
+      `WITH touched AS (
+         UPDATE app_sessions s
+            SET last_seen_at = now()
+          WHERE s.id = $1 AND s.user_id = $2
+            AND s.token_hash = $3 AND s.revoked_at IS NULL
+            AND s.expires_at > now()
+         RETURNING s.user_id
+       )
+       SELECT u.id,
+              u.display_name,
+              array(
+                SELECT r.role_key
+                  FROM app_user_roles ur
+                  JOIN app_roles r ON r.id = ur.role_id
+                 WHERE ur.user_id = u.id
+              ) AS roles
+         FROM touched t
+         JOIN app_users u ON u.id = t.user_id
+        WHERE u.status = 'ACTIVE'`,
       [session.session_id, session.user_id, sha256(token)],
     );
-    if (!current.rows[0]) {
+    const row = current.rows[0];
+    if (!row) {
       await client.query("ROLLBACK");
       return null;
     }
-    const roleResult = await client.query<{ role_key: string }>(
-      `SELECT r.role_key
-         FROM app_user_roles ur
-         JOIN app_roles r ON r.id = ur.role_id
-        WHERE ur.user_id = $1`,
-      [session.user_id],
-    );
-    await client.query(
-      "UPDATE app_sessions SET last_seen_at = now() WHERE id = $1",
-      [session.session_id],
-    );
     await client.query("COMMIT");
     return {
-      id: current.rows[0].id,
-      displayName: current.rows[0].display_name,
-      roles: roleResult.rows.map((row) => row.role_key),
+      id: row.id,
+      displayName: row.display_name,
+      roles: row.roles,
       sessionId: session.session_id,
     };
   } catch {
