@@ -702,30 +702,20 @@ const translations: Array<[string, string]> = [
   ["रेटिंग: 0.0 ★ (0 रेटिंग)", "Rating: 0.0 ★ (0 reviews)"]
 ];
 
+function hasHindiScript(value: string) {
+  return /[\\u0900-\\u097F]/.test(value);
+}
+
 function translateText(value: string, language: "hi" | "en") {
-  let result = value;
-  // Translate in either direction. Longest phrases first prevent partial matches.
-  // Normalize legacy entries: older rows were Hindi→English while newer rows
-  // were added English→Hindi. Detect the Devanagari side before selecting direction.
-  const scriptScore = (text: string) => ({
-    hindi: (text.match(/[\u0900-\u097F]/g) || []).length,
-    latin: (text.match(/[A-Za-z]/g) || []).length,
-  });
   const directed = translations.flatMap(([left, right]) => {
-    const leftScore = scriptScore(left);
-    const rightScore = scriptScore(right);
-    // Pick the Hindi source by script majority, not by a single Devanagari
-    // character. Many dashboard labels intentionally mix Hindi and English.
-    const leftHindi = leftScore.hindi > leftScore.latin;
-    const rightHindi = rightScore.hindi > rightScore.latin;
-    if (leftHindi && !rightHindi) return language === "en" ? [[left, right] as [string, string]] : [[right, left] as [string, string]];
-    if (rightHindi && !leftHindi) return language === "en" ? [[right, left] as [string, string]] : [[left, right] as [string, string]];
-    return [];
+    const leftHindi = hasHindiScript(left);
+    const rightHindi = hasHindiScript(right);
+    if (leftHindi === rightHindi) return [];
+    if (language === "en") return leftHindi ? [[left, right] as [string, string]] : [[right, left] as [string, string]];
+    return leftHindi ? [[right, left] as [string, string]] : [[left, right] as [string, string]];
   });
-  const ordered = directed
-    .filter(([source, target]) => source !== target)
-    .sort((a, b) => b[0].length - a[0].length);
-  for (const [source, target] of ordered) {
+  let result = value;
+  for (const [source, target] of directed.sort((a, b) => b[0].length - a[0].length)) {
     if (source && result.includes(source)) result = result.split(source).join(target);
   }
   return result;
@@ -733,27 +723,51 @@ function translateText(value: string, language: "hi" | "en") {
 
 export function GlobalLanguageRuntime() {
   useEffect(() => {
-    const getLanguage = () =>
-      document.cookie.split("; ").find((item) => item.startsWith("siteSevaLanguage="))?.split("=")[1] || "hi";
+    type Language = "hi" | "en";
+    let language: Language = "hi";
+    const originalText = new WeakMap<Text, string>();
+    const writtenText = new WeakMap<Text, string>();
+    const originalAttributes = new WeakMap<Element, Map<string, string>>();
+    const writtenAttributes = new WeakMap<Element, Map<string, string>>();
+    const readLanguage = (): Language =>
+      document.cookie.split("; ").find((item) => item.startsWith("siteSevaLanguage="))?.split("=")[1] === "en" ? "en" : "hi";
 
     const translateNode = (node: Text) => {
       const parent = node.parentElement;
       if (!parent || ["SCRIPT", "STYLE", "NOSCRIPT", "TEXTAREA"].includes(parent.tagName) ||
           parent.closest("input,textarea,[data-no-translate]")) return;
       const current = node.nodeValue || "";
-      const next = translateText(current, language);
-      if (next !== current) node.nodeValue = next;
+      if (writtenText.get(node) !== current) originalText.set(node, current);
+      const source = originalText.get(node) ?? current;
+      const next = translateText(source, language);
+      if (next !== current) {
+        writtenText.set(node, next);
+        node.nodeValue = next;
+      } else {
+        writtenText.set(node, current);
+      }
     };
 
     const translateAttributes = (element: Element) => {
       if (!(element instanceof HTMLElement) || element.closest("[data-no-translate]")) return;
-      for (const attribute of ["placeholder", "aria-label", "title", "alt"]) {
+      const attrs = ["placeholder", "aria-label", "title", "alt"];
+      const originals = originalAttributes.get(element) ?? new Map<string, string>();
+      const written = writtenAttributes.get(element) ?? new Map<string, string>();
+      for (const attribute of attrs) {
         const current = element.getAttribute(attribute);
-        if (current) {
-          const next = translateText(current, language);
-          if (next !== current) element.setAttribute(attribute, next);
+        if (current === null) continue;
+        if (written.get(attribute) !== current) originals.set(attribute, current);
+        const source = originals.get(attribute) ?? current;
+        const next = translateText(source, language);
+        if (next !== current) {
+          written.set(attribute, next);
+          element.setAttribute(attribute, next);
+        } else {
+          written.set(attribute, current);
         }
       }
+      originalAttributes.set(element, originals);
+      writtenAttributes.set(element, written);
     };
 
     const translateSubtree = (root: Node) => {
@@ -768,11 +782,15 @@ export function GlobalLanguageRuntime() {
       root.querySelectorAll<HTMLElement>("[placeholder],[aria-label],[title],[alt]").forEach(translateAttributes);
     };
 
-    const language = getLanguage() === "en" ? "en" : "hi";
-    document.documentElement.lang = language;
+    const applyLanguage = () => {
+      language = readLanguage();
+      document.documentElement.lang = language;
+      translateSubtree(document.body);
+    };
 
-    // Translate the initial page in the selected language; later React updates are handled incrementally.
-    translateSubtree(document.body);
+    const onLanguageChange = () => applyLanguage();
+    applyLanguage();
+    window.addEventListener("siteseva-language-change", onLanguageChange);
     const observer = new MutationObserver((records) => {
       for (const record of records) {
         if (record.type === "characterData" && record.target.nodeType === Node.TEXT_NODE) {
@@ -791,7 +809,10 @@ export function GlobalLanguageRuntime() {
       attributes: true,
       attributeFilter: ["placeholder", "aria-label", "title", "alt"],
     });
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("siteseva-language-change", onLanguageChange);
+    };
   }, []);
   return null;
 }
