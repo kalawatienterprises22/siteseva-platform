@@ -698,7 +698,8 @@ const translations: Array<[string, string]> = [
   ["Orissa", "ओडिशा"],
   ["hour", "घंटा"],
   ["day", "दिन"],
-  ["month", "महीना"]
+  ["month", "महीना"],
+  ["रेटिंग: 0.0 ★ (0 रेटिंग)", "Rating: 0.0 ★ (0 reviews)"]
 ];
 
 function translateText(value: string, language: "hi" | "en") {
