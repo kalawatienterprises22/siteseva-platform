@@ -706,11 +706,19 @@ function translateText(value: string, language: "hi" | "en") {
   // Translate in either direction. Longest phrases first prevent partial matches.
   // Normalize legacy entries: older rows were Hindi→English while newer rows
   // were added English→Hindi. Detect the Devanagari side before selecting direction.
+  const scriptScore = (text: string) => ({
+    hindi: (text.match(/[\u0900-\u097F]/g) || []).length,
+    latin: (text.match(/[A-Za-z]/g) || []).length,
+  });
   const directed = translations.flatMap(([left, right]) => {
-    const leftIsHindi = /[\u0900-\u097F]/.test(left);
-    const rightIsHindi = /[\u0900-\u097F]/.test(right);
-    if (leftIsHindi && !rightIsHindi) return language === "en" ? [[left, right] as [string, string]] : [[right, left] as [string, string]];
-    if (rightIsHindi && !leftIsHindi) return language === "en" ? [[right, left] as [string, string]] : [[left, right] as [string, string]];
+    const leftScore = scriptScore(left);
+    const rightScore = scriptScore(right);
+    // Pick the Hindi source by script majority, not by a single Devanagari
+    // character. Many dashboard labels intentionally mix Hindi and English.
+    const leftHindi = leftScore.hindi > leftScore.latin;
+    const rightHindi = rightScore.hindi > rightScore.latin;
+    if (leftHindi && !rightHindi) return language === "en" ? [[left, right] as [string, string]] : [[right, left] as [string, string]];
+    if (rightHindi && !leftHindi) return language === "en" ? [[right, left] as [string, string]] : [[left, right] as [string, string]];
     return [];
   });
   const ordered = directed
