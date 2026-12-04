@@ -49,7 +49,7 @@ export function MachineLocationPanel({view}:{view:"owner"|"contractor"|"driver"}
   {error?<p className="error" role="alert">{error}</p>:null}{message?<p className="success" role="status">{message}</p>:null}
   <div className="button-row"><button type="button" className="secondary" onClick={()=>void load()}>Refresh Location</button></div>
   {items.length?items.map(item=><article className="tender-row" key={item.assignment_id}>
-   <div><strong>{item.site_name}</strong><small>{item.site_location} · {driver?"आपकी Duty":("Driver: "+(item.driver_name||"नियुक्त नहीं"))}</small>
+   <div><strong>{item.site_name}</strong><small>{item.site_location && item.site_location !== item.site_name ? item.site_location+" · " : ""}{driver?"आपकी Duty":("Driver: "+(item.driver_name||"नियुक्त नहीं"))}</small>
    {item.latitude!==null&&item.longitude!==null?<small>Location: {Number(item.latitude).toFixed(5)}, {Number(item.longitude).toFixed(5)} · Accuracy ±{Math.round(Number(item.accuracy_m||0))} m · {item.captured_at?new Date(item.captured_at).toLocaleString("en-IN"):""}</small>:<small>{item.sharing_enabled?"Driver ने Sharing चालू की है; अभी नया GPS Update नहीं मिला।":"Driver की Location Sharing बंद है।"}</small>}
    {item.latitude!==null&&item.longitude!==null?<a href={"https://maps.google.com/?q="+item.latitude+","+item.longitude} target="_blank" rel="noreferrer">Map पर देखें</a>:null}
    </div>
