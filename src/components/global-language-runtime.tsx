@@ -699,7 +699,7 @@ const translations: Array<[string, string]> = [
   ["hour", "घंटा"],
   ["day", "दिन"],
   ["month", "महीना"],
-  ["रेटिंग: 0.0 ★ (0 रेटिंग)", "Rating: 0.0 ★ (0 reviews)"]
+  ["रेटिंग: 0.0 ★ (0 रेटिंग)", "Rating: 0.0 ★ (0 reviews)"],
   ["खोजें मशीनरी, सामग्री, सेवाएँ...", "Search machinery, materials, services..."],
   ["GPS · गोपनीयता नियंत्रण", "GPS · PRIVACY CONTROL"],
   ["Assigned Machines की Live Location", "Live Location of Assigned Machines"],
