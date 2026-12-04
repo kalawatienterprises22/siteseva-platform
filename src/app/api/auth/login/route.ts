@@ -1,3 +1,5 @@
+export const preferredRegion = "bom1";
+
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { loginWithPassword } from "@/lib/auth";
