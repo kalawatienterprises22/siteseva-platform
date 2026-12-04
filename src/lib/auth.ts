@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
@@ -237,7 +238,7 @@ export async function loginWithPassword(
   };
 }
 
-export async function getCurrentUser(): Promise<AuthUser | null> {
+export const getCurrentUser = cache(async function getCurrentUser(): Promise<AuthUser | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(cookieName())?.value;
   if (!token) return null;
@@ -300,7 +301,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
   } finally {
     client.release();
   }
-}
+});
 
 export async function revokeCurrentSession() {
   const user = await getCurrentUser();
