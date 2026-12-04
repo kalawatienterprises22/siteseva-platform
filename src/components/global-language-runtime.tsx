@@ -1109,8 +1109,6 @@ const translations: Array<[string, string]> = [
   ["केवल आपकी Active Assignment से जुड़ी मशीनों की Location दिखाई जाएगी, और वह भी Driver की अनुमति के बाद।", "केवल आपके सक्रिय असाइनमेंट से जुड़ी मशीनों की लोकेशन दिखाई जाएगी, वह भी ड्राइवर की अनुमति के बाद।"],
   ["Only real work-log records linked to your account.", "आपके खाते से जुड़े केवल वास्तविक कार्य लॉग रिकॉर्ड।"],
   ["केवल आपके खाते से जुड़े वास्तविक Work Log रिकॉर्ड।", "आपके खाते से जुड़े केवल वास्तविक कार्य लॉग रिकॉर्ड।"],
-  ["An owner edit does not overwrite the old report. It creates a new revision and is approved only after verification by the assigned Supervisor.", "मालिक का बदलाव पुरानी रिपोर्ट को नहीं मिटाता। नया संशोधन बनता है और नियुक्त सुपरवाइज़र के सत्यापन के बाद ही मंजूर होगा।"],
-  ["An owner edit does not overwrite the old report. It creates a new revision and is approved only after verification by the assigned Supervisor.", "Owner की edit पुरानी रिपोर्ट को overwrite नहीं करती। नई Revision बनती है और नियुक्त Supervisor की Verification के बाद ही Approved होगी।"]
 
 ];
 
