@@ -1060,8 +1060,7 @@ const translations: Array<[string, string]> = [
   ["Supervisor नियुक्त / बदलें", "सुपरवाइज़र नियुक्त / बदलें"],
   ["Orrisa · Orrisa", "ओडिशा"],
   ["Driver: Assign नहीं", "ड्राइवर: नियुक्त नहीं"],
-  ["Not assigned", "नियुक्त नहीं"]
-
+  ["Not assigned", "नियुक्त नहीं"],
 
   // English equivalents for mixed-script legacy JSX labels (reverse direction).
   ["Monthly Diesel Reconciliation", "मासिक Diesel Reconciliation"],
@@ -1101,8 +1100,7 @@ const translations: Array<[string, string]> = [
   ["Assign a Supervisor to Your Machine", "अपनी मशीन के लिए Supervisor नियुक्त करें"],
   ["Current Supervisor: Not assigned", "मौजूदा Supervisor: नियुक्त नहीं"],
   ["Orrisa · Orrisa", "ओडिशा"],
-  ["OrrisaOrrisa", "ओडिशा"]
-
+  ["OrrisaOrrisa", "ओडिशा"],
 
   ["केवल आपकी Active Assignment से जुड़ी मशीनों की Location दिखाई जाएगी, और वह भी Driver की अनुमति के बाद।", "केवल आपके सक्रिय असाइनमेंट से जुड़ी मशीनों की लोकेशन दिखाई जाएगी, वह भी ड्राइवर की अनुमति के बाद।"],
   ["Only real work-log records linked to your account.", "आपके खाते से जुड़े केवल वास्तविक कार्य लॉग रिकॉर्ड।"],
@@ -1111,8 +1109,7 @@ const translations: Array<[string, string]> = [
 
   ["केवल आपकी Active नियुक्ति से जुड़ी मशीनों की Location दिखाई जाएगी, और वह भी Driver की अनुमति के बाद।", "केवल आपके सक्रिय असाइनमेंट से जुड़ी मशीनों की लोकेशन दिखाई जाएगी, वह भी ड्राइवर की अनुमति के बाद।"],
   ["Only machines linked to your active assignments will be shown, and only after the driver's consent.", "केवल आपकी Active Assignment से जुड़ी मशीनों की Location दिखाई जाएगी, और वह भी Driver की अनुमति के बाद।"],
-  ["An owner edit does not overwrite the old report. It creates a new revision and is approved only after verification by the assigned Supervisor.", "Owner की edit पुरानी रिपोर्ट को overwrite नहीं करती। नई Revision बनती है और नियुक्त Supervisor की Verification के बाद ही Approved होगी।"]
-
+  ["An owner edit does not overwrite the old report. It creates a new revision and is approved only after verification by the assigned Supervisor.", "Owner की edit पुरानी रिपोर्ट को overwrite नहीं करती। नई Revision बनती है और नियुक्त Supervisor की Verification के बाद ही Approved होगी।"],
 
   ["स्वीकृत Entries", "स्वीकृत प्रविष्टियाँ"],
   ["अभी कोई Approved Daily Report नहीं है।", "अभी कोई स्वीकृत दैनिक रिपोर्ट नहीं है।"],
