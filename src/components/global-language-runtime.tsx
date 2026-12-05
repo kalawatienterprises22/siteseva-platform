@@ -1002,8 +1002,7 @@ const translations: Array<[string, string]> = [
   ["Add / Re-upload Photos for This Machine", "इस मशीन की फोटो जोड़ें / दोबारा अपलोड करें"],
   ["5/5 photos uploaded. Maximum 5 photos, up to 8 MB each.", "5/5 फोटो अपलोड हैं। अधिकतम 5 फोटो, हर फोटो 8 MB तक।"],
   ["No machine photos uploaded yet.", "अभी मशीन की कोई फोटो अपलोड नहीं हुई है।"],
-  ["OrrisaOrrisa", "ओडिशा"]
-
+  ["OrrisaOrrisa", "ओडिशा"],
 
   // Exact mixed-script labels used by the Owner dashboard components.
   ["मुख्य Dashboard", "मुख्य डैशबोर्ड"],
