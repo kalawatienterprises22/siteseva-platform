@@ -1137,8 +1137,7 @@ const translations: Array<[string, string]> = [
   ["Meter End", "अंतिम मीटर रीडिंग"],
   ["आज खरीदा Diesel (लीटर)", "आज खरीदा गया डीजल (लीटर)"],
   ["दिन के अंत का Closing Tank Stock (लीटर)", "दिन के अंत में टैंक में बचा डीजल (लीटर)"],
-  ["Driver: ", "ड्राइवर: "]
-
+  ["Driver: ", "ड्राइवर: "],
   ["Live Location of Assigned Machines", "सौंपे गए मशीनों की लाइव लोकेशन"],
   ["Refresh Location", "लोकेशन रीफ़्रेश करें"],
   ["Driver: Not assigned", "ड्राइवर: नियुक्त नहीं"],
