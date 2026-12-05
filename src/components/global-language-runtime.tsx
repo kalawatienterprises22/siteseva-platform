@@ -1361,7 +1361,7 @@ function translateText(value: string, language: "hi" | "en") {
   }
   const ordered = [...unique.entries()].sort((a, b) => b[0].length - a[0].length);
   if (!ordered.length) return value;
-  const escapeRegExp = (input: string) => input.replace(/[.*+?^${}()|[\\]\\]/g, "\\\\$&");
+  const escapeRegExp = (input: string) => input.replace(/[.*+?^${}()|[\\]\\]/g, "\\  const escapeRegExp = (input: string) => input.replace(/[.*+?^${}()|[\\]\\]/g, "\\\\$&");");
   const pattern = new RegExp(ordered.map(([source]) => escapeRegExp(source)).join("|"), "g");
   const replacements = new Map(ordered);
   return value.replace(pattern, (match) => replacements.get(match) ?? match);
