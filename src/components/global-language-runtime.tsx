@@ -1351,20 +1351,25 @@ function translateText(value: string, language: "hi" | "en") {
       ? [[left, right] as [string, string]]
       : [[right, left] as [string, string]];
   });
-  // Several historical dictionary entries used the same source phrase with
-  // different translations. Keep one deterministic (latest) value per source.
-  // A single longest-first replacement pass prevents partial/cascading results
-  // such as "Approvedी" and repeated place names.
+  // Resolve duplicate dictionary keys deterministically and replace each
+  // original phrase at most once. This avoids cascading mixed-language output.
   const unique = new Map<string, string>();
   for (const [source, target] of directed) {
     if (source) unique.set(source, target);
   }
   const ordered = [...unique.entries()].sort((a, b) => b[0].length - a[0].length);
-  if (!ordered.length) return value;
-  const escapeRegExp = (input: string) => input.replace(/[.*+?^${}()|[\\]\\]/g, "\\  const escapeRegExp = (input: string) => input.replace(/[.*+?^${}()|[\\]\\]/g, "\\\\$&");");
-  const pattern = new RegExp(ordered.map(([source]) => escapeRegExp(source)).join("|"), "g");
-  const replacements = new Map(ordered);
-  return value.replace(pattern, (match) => replacements.get(match) ?? match);
+  let result = "";
+  for (let index = 0; index < value.length;) {
+    const match = ordered.find(([source]) => value.startsWith(source, index));
+    if (match) {
+      result += match[1];
+      index += match[0].length;
+    } else {
+      result += value[index];
+      index += 1;
+    }
+  }
+  return result;
 }
 
 export function GlobalLanguageRuntime() {
