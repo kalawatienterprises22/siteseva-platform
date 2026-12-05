@@ -1351,7 +1351,17 @@ function translateText(value: string, language: "hi" | "en") {
       ? [[left, right] as [string, string]]
       : [[right, left] as [string, string]];
   });
-  const ordered = directed.sort((a, b) => b[0].length - a[0].length);
+  // Several historical dictionary entries used the same source phrase with
+  // different translations. Keep one deterministic (latest) value per source.
+  // A single longest-first replacement pass prevents partial/cascading results
+  // such as "Approvedी" and repeated place names.
+  const unique = new Map<string, string>();
+  for (const [source, target] of directed) {
+    if (source) unique.set(source, target);
+  }
+  const ordered = [...unique.entries()].sort((a, b) => b[0].length - a[0].length);
+  if (!ordered.length) return value;
+  const escapeRegExp = (input: string) => input.replace(/[.*+?^${}()|[\]\\]/g, "\\  const ordered = directed.sort((a, b) => b[0].length - a[0].length);
   let result = value;
   // A legacy phrase can first become mixed-script and then resolve to a
   // fully localized phrase. Run bounded passes so the final text is clean.
@@ -1362,7 +1372,10 @@ function translateText(value: string, language: "hi" | "en") {
     }
     if (result === before) break;
   }
-  return result;
+  return result;");
+  const pattern = new RegExp(ordered.map(([source]) => escapeRegExp(source)).join("|"), "g");
+  const replacements = new Map(ordered);
+  return value.replace(pattern, (match) => replacements.get(match) ?? match);
 }
 
 export function GlobalLanguageRuntime() {
