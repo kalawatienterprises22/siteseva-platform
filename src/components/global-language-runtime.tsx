@@ -1114,6 +1114,35 @@ const translations: Array<[string, string]> = [
   ["Only machines linked to your active assignments will be shown, and only after the driver's consent.", "केवल आपकी Active Assignment से जुड़ी मशीनों की Location दिखाई जाएगी, और वह भी Driver की अनुमति के बाद।"],
   ["An owner edit does not overwrite the old report. It creates a new revision and is approved only after verification by the assigned Supervisor.", "Owner की edit पुरानी रिपोर्ट को overwrite नहीं करती। नई Revision बनती है और नियुक्त Supervisor की Verification के बाद ही Approved होगी।"]
 
+
+  ["स्वीकृत Entries", "स्वीकृत प्रविष्टियाँ"],
+  ["अभी कोई Approved Daily Report नहीं है।", "अभी कोई स्वीकृत दैनिक रिपोर्ट नहीं है।"],
+  ["अभी Monthly Summary उपलब्ध नहीं है।", "मासिक सारांश अभी उपलब्ध नहीं है।"],
+  ["यहाँ केवल Supervisor द्वारा Approved Driver Entries का हिसाब दिखता है। काम के घंटे WORK_START और WORK_STOP के जोड़े से निकाले जाते हैं।", "यहाँ केवल सुपरवाइज़र द्वारा स्वीकृत ड्राइवर प्रविष्टियों का हिसाब दिखता है। काम के घंटे काम शुरू और काम बंद की प्रविष्टियों की जोड़ी से निकाले जाते हैं।"],
+  ["Ledger में दर्ज करें", "खाते में दर्ज करें"],
+  ["अभी कोई Confirmed Monthly Entry नहीं है।", "अभी तक कोई पुष्ट मासिक प्रविष्टि नहीं है।"],
+  ["इस महीने कोई Ledger Entry नहीं है।", "इस महीने खाते में कोई प्रविष्टि नहीं है।"],
+  ["Reconciliation तैयार", "ईंधन का मिलान तैयार है"],
+  ["अभी कोई Active या Planned Assignment नहीं है।", "अभी कोई सक्रिय या नियोजित असाइनमेंट नहीं है।"],
+  ["अभी कोई Active या Planned Assignment उपलब्ध नहीं है।", "अभी कोई सक्रिय या नियोजित असाइनमेंट उपलब्ध नहीं है।"],
+  ["अभी कोई Active Registered Driver उपलब्ध नहीं है।", "अभी कोई सक्रिय पंजीकृत ड्राइवर उपलब्ध नहीं है।"],
+  ["पहले मशीन लिस्ट करें और Admin Approval का इंतजार करें।", "पहले मशीन सूचीबद्ध करें और एडमिन की मंजूरी का इंतजार करें।"],
+  ["मौजूदा Supervisor:", "मौजूदा सुपरवाइज़र:"],
+  ["Resume Sharing", "लोकेशन साझा करना फिर शुरू करें"],
+  ["Map पर देखें", "नक्शे पर देखें"],
+  ["Available Machine", "उपलब्ध मशीन"],
+  ["Project / Site", "परियोजना / साइट"],
+  ["Start Date", "शुरू होने की तारीख"],
+  ["End Date", "समाप्ति की तारीख"],
+  ["Accept & Assign", "स्वीकार करें और नियुक्त करें"],
+  ["Cancel Request", "अनुरोध रद्द करें"],
+  ["Approve और Assign", "स्वीकृत करें और नियुक्त करें"],
+  ["Meter Start", "शुरुआती मीटर रीडिंग"],
+  ["Meter End", "अंतिम मीटर रीडिंग"],
+  ["आज खरीदा Diesel (लीटर)", "आज खरीदा गया डीजल (लीटर)"],
+  ["दिन के अंत का Closing Tank Stock (लीटर)", "दिन के अंत में टैंक में बचा डीजल (लीटर)"],
+  ["Driver: ", "ड्राइवर: "]
+
 ];
 
 function hasHindiScript(value: string) {
