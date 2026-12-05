@@ -1319,6 +1319,9 @@ const translations: Array<[string, string]> = [
   ["0 day", "0 दिन"],
   ["OrrisaOrrisa", "ओडिशा"],
   ["Orrisa · Orrisa", "ओडिशा"],
+  ["Language", "भाषा"],
+  ["Hindi", "हिंदी"],
+  ["Hello, Vinay sharma", "नमस्ते, विनय शर्मा"],
 ];
 
 function hasHindiScript(value: string) {
