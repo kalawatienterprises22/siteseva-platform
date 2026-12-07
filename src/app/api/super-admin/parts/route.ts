@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
     const make=clean(r.make,80), model=clean(r.model,100), part_number=clean(r.part_number,100);
     const part_name=clean(r.part_name,180), source_name=clean(r.source_name,160);
     const rights_basis=clean(r.rights_basis,40), rights_reference=clean(r.rights_reference,500);
-    if (make.length<2 || model.length<2 || !part_number || part_name.length<2 || !source_name || !RIGHTS.has(rights_basis) || !rights_reference) {
+    if (make.length<2 || model.length<2 || !part_number || part_name.length<2 || !source_name || !RIGHTS.has(rights_basis) || !rights_reference || /REPLACE|DEMO|SAMPLE|PLACEHOLDER|TBD|N\\/A/i.test(rights_reference)) {
       return NextResponse.json({ error: `Record ${i+1}: make, model, part number, part name, source, valid rights basis और rights reference जरूरी हैं।` }, { status: 400 });
     }
     const serials=Array.isArray(r.serial_numbers) ? r.serial_numbers.slice(0,100).map((v:unknown)=>clean(v,100)).filter(Boolean) : clean(r.serial_numbers,5000).split(/[;,]/).map(v=>v.trim()).filter(Boolean).slice(0,100);
