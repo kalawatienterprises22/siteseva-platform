@@ -376,3 +376,56 @@ body{overscroll-behavior-y:auto;touch-action:auto}
 .featured-book-button:hover{filter:brightness(1.04);transform:translateY(-1px)}
 .featured-machine-action small{text-align:center;color:#8a97a6;font-size:10px}
 @media(max-width:760px){.featured-machine-post{grid-template-columns:94px minmax(0,1fr);gap:12px;padding:12px;border-radius:14px}.featured-machine-photo{height:105px;font-size:29px}.featured-machine-photo span{font-size:8px}.featured-machine-main h3{font-size:18px;margin:7px 0 4px}.featured-machine-meta{font-size:9px;gap:5px 10px}.featured-machine-rates{gap:6px;margin-top:9px}.featured-machine-rates strong{font-size:14px;padding:7px 8px}.featured-machine-rates small{font-size:9px}.featured-machine-action{grid-column:1/-1}.featured-book-button{min-height:48px;font-size:15px}.featured-machine-top{gap:5px}.featured-approved{font-size:9px}}
+
+
+/* SITE SEVA Smart Parts Finder */
+.parts-finder-page{max-width:1120px!important;min-height:100vh;margin:0 auto!important;padding:22px clamp(16px,4vw,42px) 70px!important;background:#f4f7fb;color:#142d4e}
+.parts-finder-top{display:flex;justify-content:space-between;align-items:center;padding:8px 0 18px;border-bottom:1px solid #e1e8f0}
+.parts-back{font-size:13px;font-weight:900;color:#142d4e}
+.parts-top-label,.parts-eyebrow{font-size:10px;font-weight:900;letter-spacing:.16em;color:#d87925}
+.parts-finder-hero{padding:54px 0 32px;max-width:760px}
+.parts-finder-hero h1{font-size:clamp(36px,6vw,60px);line-height:1.04;letter-spacing:-.055em;font-weight:950;margin:14px 0}
+.parts-finder-hero h1 em{font-style:normal;color:#e9852b}
+.parts-finder-hero p{max-width:680px;font-size:15px;color:#66778b;line-height:1.8}
+.parts-search-panel{padding:clamp(18px,3vw,30px);border:1px solid #e1e8f0;border-radius:20px;background:#fff;box-shadow:0 16px 40px rgba(16,38,65,.07)}
+.parts-form-heading{display:flex;align-items:center;gap:13px;margin-bottom:22px}
+.parts-form-heading>span{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:#fff1e3;color:#c96e1d;font-weight:950}
+.parts-form-heading>div{display:grid;gap:4px}
+.parts-form-heading strong{font-size:16px;color:#142d4e}
+.parts-form-heading small{font-size:11px;color:#8491a1}
+.parts-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.parts-form-grid label{display:grid;gap:8px;color:#344b66;font-size:12px;font-weight:850}
+.parts-form-grid input{width:100%;min-width:0;min-height:48px;padding:12px 14px;border:1px solid #dce4ed;border-radius:11px;background:#fbfcfe;color:#142d4e;font-size:14px}
+.parts-form-grid input:focus{outline:3px solid rgba(232,133,43,.16);border-color:#e9852b;background:#fff}
+.parts-search-button{min-height:49px;margin-top:22px;padding:0 23px;border-radius:11px;background:linear-gradient(135deg,#f09a42,#df7620);color:#fff;font-size:14px;font-weight:900;box-shadow:0 8px 18px rgba(222,118,32,.2)}
+.parts-search-button:disabled{opacity:.65;cursor:wait}
+.parts-search-hint{display:block;margin-top:13px;color:#8793a2;font-size:11px;line-height:1.7}
+.parts-error{margin:18px 0;padding:13px 16px;border:1px solid #f2c9c6;border-radius:12px;background:#fff4f3;color:#a13d35}
+.parts-empty{margin-top:25px;padding:34px 20px;border:1px dashed #cbd6e2;border-radius:18px;background:#fff;text-align:center}
+.parts-empty>div{font-size:34px;color:#e9852b}
+.parts-empty h2{margin:10px 0;color:#142d4e;font-size:20px}
+.parts-empty p{max-width:650px;margin:0 auto 10px;font-size:13px}
+.parts-empty small{color:#98a2af;font-size:10px}
+.parts-results{margin-top:35px}
+.parts-results-heading{display:flex;justify-content:space-between;align-items:end;gap:15px;margin-bottom:17px}
+.parts-results-heading h2{margin:6px 0 0;font-size:25px;color:#142d4e}
+.parts-results-heading>span{font-size:11px;color:#8793a2}
+.parts-results-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.parts-result-card{min-width:0;overflow:hidden;border:1px solid #e1e8f0;border-radius:17px;background:#fff;box-shadow:0 8px 24px rgba(16,38,65,.05)}
+.parts-image-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#e8edf3}
+.parts-product-image,.parts-diagram-image{height:170px;display:grid;place-items:center;overflow:hidden;background:#f5f7fa;color:#8996a5;text-align:center}
+.parts-product-image img,.parts-diagram-image img{width:100%;height:100%;object-fit:contain;background:#fff}
+.parts-product-image>span,.parts-diagram-image>span{display:grid;gap:8px;justify-items:center;padding:12px;font-size:27px}
+.parts-product-image small,.parts-diagram-image small{font-size:10px;color:#8996a5}
+.parts-result-body{padding:17px}
+.parts-part-number{font-size:10px;font-weight:950;letter-spacing:.12em;color:#d87925}
+.parts-result-body h3{margin:7px 0;color:#142d4e;font-size:19px}
+.parts-result-body p{margin:4px 0;color:#66778b;font-size:12px}
+.parts-result-body .parts-description{margin-top:10px;font-size:13px;line-height:1.65}
+.parts-compatibility{display:inline-flex;margin-top:13px;padding:7px 10px;border:1px solid #f1d8b9;border-radius:8px;background:#fff8ef;color:#9a5a1d;font-size:10px;font-weight:900}
+.parts-compatibility.is-verified{border-color:#b9e2cd;background:#eef9f3;color:#18734e}
+.parts-range-note,.parts-source{display:block;margin-top:9px;color:#8793a2;font-size:10px;line-height:1.5}
+.parts-trust-note{margin-top:25px;padding:17px 19px;border-left:3px solid #e9852b;border-radius:0 12px 12px 0;background:#fff}
+.parts-trust-note strong{font-size:12px;color:#142d4e}
+.parts-trust-note p{margin:5px 0 0;font-size:11px;line-height:1.7}
+@media(max-width:680px){.parts-finder-hero{padding:38px 0 23px}.parts-form-grid,.parts-results-grid{grid-template-columns:1fr}.parts-results-heading{align-items:flex-start;flex-direction:column}.parts-image-grid>div{height:145px}.parts-search-button{width:100%}}
