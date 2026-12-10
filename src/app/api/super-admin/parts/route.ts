@@ -106,9 +106,9 @@ export async function PATCH(request: NextRequest) {
   const client=await beginAdmin(user!.id);
   try {
     const result=await client.query(
-      `UPDATE spare_parts_catalog SET status=$1,verification_status=$2,updated_at=now()
-        WHERE id=$3 RETURNING id`,
-      [status,verification,id],
+      `UPDATE spare_parts_catalog SET status=$1,verification_status=$2,verification_reference=$3,updated_at=now()
+        WHERE id=$4 RETURNING id`,
+      [status,verification,verification === "VERIFIED" ? verificationReference : null,id],
     );
     if (!result.rowCount) { await client.query("ROLLBACK"); return NextResponse.json({error:"Part record not found."},{status:404}); }
     await client.query(
