@@ -1707,6 +1707,26 @@ const translations: Array<[string, string]> = [
   ["आपकी संस्था का रिकॉर्ड उपलब्ध नहीं है।", "Your organization record is not available."],
   ["मोबाइल नंबर और पासवर्ड से लॉगिन करें।", "Sign in with your mobile number and password."],
 
+  // Final mixed-label cleanup for the Driver and Super Admin workspaces.
+  ["Hour Meter", "घंटा मीटर"],
+  ["रीडिंग", "Reading"],
+  ["शुरुआती", "Starting"],
+  ["अंतिम", "Final"],
+  ["Contractor Organization (optional)", "ठेकेदार की संस्था (वैकल्पिक)"],
+  ["Driver (optional)", "ड्राइवर (वैकल्पिक)"],
+  ["Business Phone", "व्यावसायिक फ़ोन"],
+  ["City", "शहर"],
+  ["Registrations", "पंजीकरण"],
+  ["SITE SEVA · COMPANY ADMIN", "SITE SEVA · कंपनी एडमिन"],
+  ["SITE SEVA · COMPANY CONTROL", "SITE SEVA · कंपनी नियंत्रण"],
+  ["Company Super Admin Dashboard", "कंपनी सुपर एडमिन डैशबोर्ड"],
+  ["Enterprise Analytics Dashboard ↗", "एंटरप्राइज़ विश्लेषण डैशबोर्ड ↗"],
+  ["Notification Monitoring", "सूचना निगरानी"],
+  ["GSTIN:", "GSTIN:"],
+  ["Approved मशीन चुनें", "स्वीकृत मशीन चुनें"],
+  ["Organization", "संस्था"],
+  ["optional", "वैकल्पिक"],
+
 ];
 
 function hasHindiScript(value: string) {
