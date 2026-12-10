@@ -1,7 +1,7 @@
 import {NextRequest,NextResponse} from "next/server";
 import {z} from "zod";
 import {getCurrentUser} from "@/lib/auth";
-import {runUserScopedQueries} from "@/lib/db";
+import {getDb,runUserScopedQueries} from "@/lib/db";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 async function admin(){const u=await getCurrentUser();return u&&u.roles.includes("SUPER_ADMIN")?u:null;}
