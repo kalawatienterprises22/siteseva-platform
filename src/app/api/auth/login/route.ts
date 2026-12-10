@@ -47,7 +47,16 @@ export async function POST(request: NextRequest) {
       { ok: true, user: result.user, redirectTo: result.redirectTo },
       { headers: { "Cache-Control": "no-store" } },
     );
-  } catch {
+  } catch (error) {
+    const details = error instanceof Error ? error : new Error("Unknown authentication failure");
+    const code = typeof error === "object" && error !== null && "code" in error
+      ? String((error as { code?: unknown }).code ?? "")
+      : undefined;
+    console.error("[auth/login] unexpected server failure", {
+      name: details.name,
+      message: details.message,
+      code,
+    });
     return NextResponse.json({ error: "अभी लॉगिन पूरा नहीं हो सका। कृपया बाद में प्रयास करें।" }, { status: 500 });
   }
 }
