@@ -2187,6 +2187,12 @@ const translations: Array<[string, string]> = [
   ["पिछले 14 दिनों का हिसाब","Last 14 Days"],
   ["पिछले 12 महीनों का हिसाब","Last 12 Months"],
 
+
+  ["यदि लागू हो","if applicable"],
+  ["दोबारा कोशिश करें।","Please try again."],
+  ["प्रति घंटा","per hour"],
+  ["दर्ज नहीं","Not entered"],
+
 ];
 
 function hasHindiScript(value: string) {
