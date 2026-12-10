@@ -65,23 +65,14 @@ export function LoginForm({ endpoint, heading, headingEn, description, descripti
   const t = words[language];
 
   useEffect(() => {
-    const read = () => {
-      const saved = document.cookie.split("; ").find((item) => item.startsWith("siteSevaLanguage="))?.split("=")[1];
-      const next = saved === "en" ? "en" : "hi";
-      setLanguage(next);
-      document.documentElement.lang = next;
-    };
-    read();
-    window.addEventListener("siteseva-language-change", read);
-    return () => window.removeEventListener("siteseva-language-change", read);
+    const saved = document.cookie.split("; ").find((item) => item.startsWith("siteSevaLanguage="))?.split("=")[1];
+    if (saved === "en" || saved === "hi") setLanguage(saved);
   }, []);
 
   function chooseLanguage(next: "hi" | "en") {
     setLanguage(next);
-    document.documentElement.lang = next;
     setError((current) => current ? (next === "en" ? (Object.values(englishErrors).includes(current) ? current : "Please check your details and try again.") : current) : "");
     document.cookie = `siteSevaLanguage=${next}; Path=/; Max-Age=31536000; SameSite=Lax`;
-    window.dispatchEvent(new Event("siteseva-language-change"));
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
