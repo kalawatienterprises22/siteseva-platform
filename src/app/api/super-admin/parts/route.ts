@@ -27,7 +27,7 @@ export async function GET() {
     const result = await client.query(
       `SELECT id,make,model,part_number,part_name,description,serial_numbers,serial_range_note,
               image_url,diagram_url,diagram_part_label,source_name,source_reference,rights_basis,
-              rights_reference,verification_status,status,created_at
+              rights_reference,verification_reference,verification_status,status,created_at
          FROM spare_parts_catalog
         ORDER BY CASE status WHEN 'PENDING' THEN 0 WHEN 'PAUSED' THEN 1 WHEN 'APPROVED' THEN 2 ELSE 3 END,
                  created_at DESC
@@ -98,9 +98,9 @@ export async function PATCH(request: NextRequest) {
   const user = await getCurrentUser();
   if (!admin(user)) return NextResponse.json({ error: "Super Admin access required." }, { status: 403 });
   const body=await request.json().catch(()=>null);
-  const id=clean(body?.id,64), status=clean(body?.status,16), verification=clean(body?.verification_status,16);
+  const id=clean(body?.id,64), status=clean(body?.status,16), verification=clean(body?.verification_status,16), verificationReference=clean(body?.verification_reference,1000);
   if (!/^[0-9a-f-]{36}$/i.test(id) || !["APPROVED","REJECTED","PAUSED","PENDING"].includes(status) ||
-      !["PENDING","VERIFIED","UNVERIFIED"].includes(verification)) {
+      !["PENDING","VERIFIED","UNVERIFIED"].includes(verification) || (verification === "VERIFIED" && verificationReference.length < 5)) {
     return NextResponse.json({ error: "Invalid review update." }, { status: 400 });
   }
   const client=await beginAdmin(user!.id);
@@ -114,7 +114,7 @@ export async function PATCH(request: NextRequest) {
     await client.query(
       `INSERT INTO app_audit_logs (request_id,actor_user_id,actor_role_key,action,target_type,target_id,outcome,details)
        VALUES ($1,$2,'SUPER_ADMIN','PARTS_REVIEW','SPARE_PARTS_CATALOG',$3,'SUCCESS',$4::jsonb)`,
-      [randomUUID(),user!.id,id,JSON.stringify({status,verification_status:verification})],
+      [randomUUID(),user!.id,id,JSON.stringify({status,verification_status:verification,verification_reference:verification === "VERIFIED" ? verificationReference : null})],
     );
     await client.query("COMMIT");
     return NextResponse.json({ ok:true });
