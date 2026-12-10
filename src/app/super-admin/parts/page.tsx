@@ -25,7 +25,17 @@ export default function PartsAdminPage(){
  useEffect(()=>{void load();},[]);
  const pending=useMemo(()=>items.filter(x=>x.status==="PENDING").length,[items]);
  async function submit(){setBusy(true);setError("");setMessage("");try{let parsed:any;try{parsed=JSON.parse(raw);}catch{parsed=parseCsv(raw);}const records=Array.isArray(parsed)?parsed:[parsed];const r=await fetch("/api/super-admin/parts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({items:records})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Save failed");setMessage(records.length+" record(s) pending review में जमा हुए।");await load();}catch(e){setError(e instanceof Error?e.message:"Import failed");}finally{setBusy(false);}}
- async function review(item:Part,status:string,verification_status:string){\n  const verification_reference=verification_status==="VERIFIED"?(evidence[item.id]||"").trim():"";\n  if(verification_status==="VERIFIED"&&verification_reference.length<5){setError("Fitment verify करने से पहले authorized document/reference दर्ज करें।");return;}setBusy(true);setError("");setMessage("");try{const r=await fetch("/api/super-admin/parts",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:item.id,status,verification_status,verification_reference})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Review failed");setMessage("Part record updated.");await load();}catch(e){setError(e instanceof Error?e.message:"Review failed");}finally{setBusy(false);}}
+ async function review(item:Part,status:string,verification_status:string){
+  const verification_reference=verification_status==="VERIFIED"?(evidence[item.id]||"").trim():"";
+  if(verification_status==="VERIFIED"&&verification_reference.length<5){setError("Fitment verify करने से पहले authorized document/reference दर्ज करें।");return;}
+  setBusy(true);setError("");setMessage("");
+  try {
+   const r=await fetch("/api/super-admin/parts",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:item.id,status,verification_status,verification_reference})});
+   const d=await r.json();if(!r.ok)throw new Error(d.error||"Review failed");
+   setMessage("Part record updated.");await load();
+  } catch(e) {setError(e instanceof Error?e.message:"Review failed");}
+  finally {setBusy(false);}
+ }
  return <main className="parts-admin-page">
   <header className="parts-admin-header"><div><Link href="/super-admin">← Super Admin Dashboard</Link><div className="parts-eyebrow">CATALOGUE CONTROL · ADMIN ONLY</div><h1>Smart Parts Finder</h1><p>अधिकृत निर्माता/डीलर डेटा जोड़ें, स्रोत और उपयोग-अधिकार दर्ज करें, फिर review करके publish करें।</p></div><div className="parts-admin-count"><strong>{pending}</strong><span>Pending review</span></div></header>
   <section className="parts-admin-panel"><div className="parts-admin-section-title"><div><span>01 · BULK DATA ENTRY</span><h2>JSON या CSV से parts जोड़ें</h2></div><button type="button" className="parts-admin-secondary" onClick={()=>setRaw(JSON.stringify(sample,null,2))}>Sample JSON</button></div>
