@@ -2193,6 +2193,12 @@ const translations: Array<[string, string]> = [
   ["प्रति घंटा","per hour"],
   ["दर्ज नहीं","Not entered"],
 
+
+  ["Contractor Dashboard में Rental Request भेजें","Send a Rental Request from the Contractor Dashboard"],
+  ["मशीन मालिक को Request भेजें","Send Request to the Machine Owner"],
+  ["मशीन मालिक की मंजूरी के बाद ही बनेगा।","It will be created only after the machine owner approves."],
+  ["मशीन मालिक को Request भेज दी गई है।","The request has been sent to the machine owner."],
+
 ];
 
 function hasHindiScript(value: string) {
