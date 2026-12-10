@@ -1727,6 +1727,66 @@ const translations: Array<[string, string]> = [
   ["Organization", "संस्था"],
   ["optional", "वैकल्पिक"],
 
+  // Full English equivalents for mixed-script workspace copy.
+  ["Assigned Machines की Live Location", "Live location of assigned machines"],
+  ["केवल आपकी Active Assignment से जुड़ी मशीनों की Location दिखाई जाएगी, और वह भी Driver की अनुमति के बाद।", "Only machines linked to your active assignment will be shown, and only after the Driver gives permission."],
+  ["हर Assignment / Site का अलग हिसाब। केवल Supervisor-approved Daily Reports जोड़ी जाती हैं। Owner का L/hour औसत तुलना के लिए है, वास्तविक खपत नहीं।", "Each Assignment/Site has a separate ledger. Only Supervisor-approved Daily Reports are included. The Owner's L/hour average is for comparison only, not actual consumption."],
+  ["Opening Stock दर्ज/बदलने का कारण", "Reason for entering or changing Opening Stock"],
+  ["पूरा हिसाब अभी उपलब्ध नहीं: Opening Stock दर्ज करके Supervisor से Verify कराएँ और हर approved Daily Report में Diesel Purchase व Closing Tank Reading भरें। 0 पुरानी/अधूरी रिपोर्ट अलग रखी गई हैं।", "Full accounting is not available yet. Enter Opening Stock, have the Supervisor verify it, and fill in Diesel Purchase and Closing Tank Reading in every approved Daily Report. Old or incomplete zero-value reports are excluded."],
+  ["Formula: Actual = Opening Stock + महीने की Approved Diesel Purchase − अंतिम Closing Stock. अलग Assignment / Site का Ledger अलग रहेगा.", "Formula: Actual consumption = Opening Stock + approved Diesel purchases for the month − final Closing Stock. Each Assignment/Site has a separate ledger."],
+  ["Owner की Net Entries", "Owner's Net Entries"],
+  ["Contractor की Net Entries", "Contractor's Net Entries"],
+  ["Owner की edit पुरानी रिपोर्ट को overwrite नहीं करती। नई Revision बनती है और नियुक्त Supervisor की Verification के बाद ही Approved होगी।", "An Owner edit does not overwrite the old report. A new revision is created and is approved only after verification by the assigned Supervisor."],
+  ["औसत Diesel खपत सेटिंग", "Average Diesel Consumption Settings"],
+  ["औसत Diesel (लीटर प्रति Running Hour)", "Average Diesel (litres per running hour)"],
+  ["केवल Machine Owner बदल सकता है। Contractor केवल देखेगा/अनुरोध करेगा। खाली रखने पर Diesel का अनुमान नहीं निकलेगा। हर बदलाव का कारण अनिवार्य है और Assignment के Supervisor को सूचना जाएगी।", "Only the Machine Owner can change this. The Contractor can only view or request a change. No Diesel estimate is calculated if left blank. A reason is required for every change and the assigned Supervisor will be notified."],
+  ["Contractor की Request जाँचकर Accept या Reject करें। Accept करने पर मशीन आपके नाम से Contractor के Project/Site पर Assign होगी।", "Review the Contractor's request and accept or reject it. If accepted, the machine will be assigned under your name to the Contractor's Project/Site."],
+  ["Registered Driver चुनें", "Choose Registered Driver"],
+  ["निजी Supervisor आमंत्रण और मंजूरी", "Private Supervisor Invitation & Approval"],
+  ["मासिक Diesel Reconciliation", "Monthly Diesel Reconciliation"],
+  ["Payment Ledger और Monthly Statement", "Payment Ledger and Monthly Statement"],
+  ["Driver की Daily Report में Owner Edit", "Owner Edit in Driver Daily Report"],
+  ["मशीनरी, सामग्री, Labour, Tools, Spare Parts और Site Services खोजें।", "Search machinery, materials, labour, tools, spare parts and site services."],
+  ["मशीन किराये की Requests", "Machine Rental Requests"],
+  ["अपनी मंजूर मशीन चुनें और Driver को Request भेजें। Driver के Accept करने के बाद ही Assignment बनेगा।", "Choose your approved machine and send a request to the Driver. The Assignment will be created only after the Driver accepts."],
+  ["ठेकेदार के नियुक्त Supervisor के अलावा मालिक भी Assignment के लिए Supervisor नियुक्त या बदल सकता है। हर बदलाव का कारण और Audit History सुरक्षित होगी।", "In addition to the Contractor's assigned Supervisor, the Owner can also assign or change a Supervisor for an Assignment. The reason and audit history for every change will be saved."],
+  ["मालिक या Driver के बदलाव को Reason और पुरानी/नई वैल्यू देखकर Verify या Reject करें।", "Verify or reject the Owner's or Driver's changes after reviewing the reason and old/new values."],
+  ["हर बदलाव का Reason, तारीख, पुरानी/नई वैल्यू और बदलाव करने वाले का नाम सुरक्षित रहता है।", "The reason, date, old/new values, and name of the person making each change are saved."],
+  ["Driver की Location Sharing बंद है।", "Driver location sharing is off."],
+  ["मुख्य Dashboard", "Main Dashboard"],
+  ["यहाँ केवल Supervisor द्वारा Approved Driver Entries का हिसाब दिखता है। काम के घंटे WORK_START और WORK_STOP के जोड़े से निकाले जाते हैं।", "Only Supervisor-approved Driver entries are shown here. Working hours are calculated from paired WORK_START and WORK_STOP entries."],
+  ["महीने की Opening Stock (L)", "Monthly Opening Stock (L)"],
+  ["Opening Stock दर्ज/बदलने का कारण", "Reason for entering/changing Opening Stock"],
+  ["Opening Stock सेव करें", "Save Opening Stock"],
+  ["अंतिम Closing Stock", "Final Closing Stock"],
+  ["किस पक्ष का हिसाब (Payer)", "Which party pays (Payer)"],
+  ["इस महीने की Confirmed Entries", "Confirmed Entries This Month"],
+  ["मशीन की जानकारी भरें। Listing पहले Admin Review में जाएगी।", "Enter the machine details. The listing will first go through Admin review."],
+  ["मशीन किराये की Requests", "Machine Rental Requests"],
+  ["मौजूदा Supervisor: नियुक्त नहीं", "Current Supervisor: Not assigned"],
+  ["केवल आपके खाते से जुड़े वास्तविक Work Log रिकॉर्ड।", "Only actual Work Log records linked to your account."],
+  ["अभी कोई Approved Daily Report नहीं है।", "There are no approved Daily Reports yet."],
+  ["अभी Monthly Summary उपलब्ध नहीं है।", "Monthly Summary is not available yet."],
+  ["Ledger में दर्ज करें", "Add to Ledger"],
+  ["अभी कोई Confirmed Monthly Entry नहीं है।", "There are no confirmed monthly entries yet."],
+  ["इस महीने कोई Ledger Entry नहीं है।", "There are no ledger entries this month."],
+  ["अभी कोई Active या Planned Assignment नहीं है।", "There are no active or planned assignments yet."],
+  ["अभी कोई Active या Planned Assignment उपलब्ध नहीं है।", "There are no active or planned assignments available."],
+  ["अभी कोई Active Registered Driver उपलब्ध नहीं है।", "There are no active registered Drivers available."],
+  ["पहले मशीन लिस्ट करें और Admin Approval का इंतजार करें।", "List a machine first and wait for Admin approval."],
+  ["Map पर देखें", "View on Map"],
+  ["Approve और Assign", "Approve and Assign"],
+  ["आज खरीदा Diesel (लीटर)", "Diesel purchased today (litres)"],
+  ["दिन के अंत का Closing Tank Stock (लीटर)", "Closing tank stock at the end of the day (litres)"],
+  ["Photo Proof देखें", "View Photo Proof"],
+  ["Approved मशीन चुनें", "Choose an approved machine"],
+  ["Driver: नियुक्त नहीं", "Driver: Not assigned"],
+  ["Current Supervisor: नियुक्त नहीं", "Current Supervisor: Not assigned"],
+  ["औसत Diesel खपत सेटिंग", "Average Diesel Consumption Settings"],
+  ["Diesel औसत सेव करें", "Save Diesel Average"],
+  ["मशीनरी, सामग्री, Labour, Tools, Spare Parts और Site Services खोजें।", "Search machinery, materials, labour, tools, spare parts and site services."],
+  ["मालिक या Driver के बदलाव को Reason और पुरानी/नई वैल्यू देखकर Verify या Reject करें।", "Verify or reject the Owner's or Driver's changes after reviewing the reason and old/new values."],
+
 ];
 
 function hasHindiScript(value: string) {
@@ -1748,7 +1808,10 @@ function createTranslationMatcher(language: "hi" | "en") {
     if (leftHindi !== rightHindi) {
       sourceIsLeft = language === "en" ? leftHindi : !leftHindi;
     } else if (leftHindi && rightHindi && leftLatin !== rightLatin) {
-      sourceIsLeft = language === "en" ? !leftLatin : leftLatin;
+      // Both variants contain Hindi. The more mixed variant is a source only
+      // for Hindi mode; never use it as an English translation target.
+      if (language === "en") continue;
+      sourceIsLeft = leftLatin;
     } else {
       continue;
     }
