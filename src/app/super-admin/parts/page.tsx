@@ -20,7 +20,8 @@ function parseCsv(input:string) {
 }
 export default function PartsAdminPage(){
  const [items,setItems]=useState<Part[]>([]),[raw,setRaw]=useState(JSON.stringify(sample,null,2));
- const [busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState("");\n const [evidence,setEvidence]=useState<Record<string,string>>({});
+ const [busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState("");
+ const [evidence,setEvidence]=useState<Record<string,string>>({});
  async function load(){setBusy(true);try{const r=await fetch("/api/super-admin/parts",{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Queue load failed");setItems(d.items||[]);}catch(e){setError(e instanceof Error?e.message:"Queue load failed");}finally{setBusy(false);}}
  useEffect(()=>{void load();},[]);
  const pending=useMemo(()=>items.filter(x=>x.status==="PENDING").length,[items]);

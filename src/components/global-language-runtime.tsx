@@ -1328,50 +1328,47 @@ function hasHindiScript(value: string) {
   return /[\u0900-\u097F]/.test(value);
 }
 
-function translateText(value: string, language: "hi" | "en") {
-  const directed = translations.flatMap(([left, right]) => {
+function createTranslationMatcher(language: "hi" | "en") {
+  const unique = new Map<string, string>();
+  for (const [left, right] of translations) {
     const leftHindi = hasHindiScript(left);
     const rightHindi = hasHindiScript(right);
     const leftLatin = /[A-Za-z]/.test(left);
     const rightLatin = /[A-Za-z]/.test(right);
 
-    // Mixed Hindi-English source phrases must still translate. Older logic
-    // discarded them whenever both sides contained at least one Hindi letter.
     let sourceIsLeft: boolean;
     if (leftHindi !== rightHindi) {
       sourceIsLeft = language === "en" ? leftHindi : !leftHindi;
     } else if (leftHindi && rightHindi && leftLatin !== rightLatin) {
-      sourceIsLeft = leftLatin;
-      if (language === "en") sourceIsLeft = !sourceIsLeft;
+      sourceIsLeft = language === "en" ? !leftLatin : leftLatin;
     } else {
-      return [];
+      continue;
     }
 
-    return sourceIsLeft
-      ? [[left, right] as [string, string]]
-      : [[right, left] as [string, string]];
-  });
-  // Resolve duplicate dictionary keys deterministically and replace each
-  // original phrase at most once. This avoids cascading mixed-language output.
-  const unique = new Map<string, string>();
-  for (const [source, target] of directed) {
+    const source = sourceIsLeft ? left : right;
+    const target = sourceIsLeft ? right : left;
     if (source) unique.set(source, target);
   }
-  const ordered = [...unique.entries()].sort((a, b) => b[0].length - a[0].length);
-  let result = "";
-  for (let index = 0; index < value.length;) {
-    const match = ordered.find(([source]) => value.startsWith(source, index));
-    if (match) {
-      result += match[1];
-      index += match[0].length;
-    } else {
-      result += value[index];
-      index += 1;
-    }
-  }
-  return result;
+
+  // Compile the dictionary once instead of scanning every entry at each
+  // character position for every text node in the document.
+  const special = new Set([".", "*", "+", "?", "^", "$", "{", "}", "(", ")", "|", "[", "]", "\\"]);
+  const sources = [...unique.keys()].sort((a, b) => b.length - a.length);
+  const escaped = sources.map((source) =>
+    [...source].map((char) => special.has(char) ? "\\" + char : char).join(""),
+  );
+  const matcher = new RegExp(escaped.join("|"), "g");
+  return (value: string) => value.replace(matcher, (match) => unique.get(match) ?? match);
 }
 
+const translationMatchers = {
+  hi: createTranslationMatcher("hi"),
+  en: createTranslationMatcher("en"),
+};
+
+function translateText(value: string, language: "hi" | "en") {
+  return translationMatchers[language](value);
+}
 export function GlobalLanguageRuntime() {
   useEffect(() => {
     type Language = "hi" | "en";
