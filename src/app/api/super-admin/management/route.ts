@@ -1,24 +1,29 @@
 import {NextRequest,NextResponse} from "next/server";
 import {z} from "zod";
 import {getCurrentUser} from "@/lib/auth";
-import {getDb} from "@/lib/db";
+import {runUserScopedQueries} from "@/lib/db";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 async function admin(){const u=await getCurrentUser();return u&&u.roles.includes("SUPER_ADMIN")?u:null;}
 export async function GET(){
  const user=await admin();if(!user)return NextResponse.json({error:"Access denied."},{status:403});
- const c=await getDb().connect();
- try{await c.query("BEGIN");await c.query("SELECT set_config('app.user_id',$1,true)",[user.id]);await c.query("SELECT set_config('app.is_super_admin','true',true)");
- const [users,orgs,machines,assignments,entries,audit,roles,permissions,rolePermissions,userRoleLinks]=await Promise.all([
- c.query("SELECT u.id,u.display_name,u.mobile_e164,u.status,u.created_at,COALESCE(array_agg(DISTINCT r.role_key) FILTER(WHERE r.role_key IS NOT NULL),'{}') AS roles FROM app_users u LEFT JOIN app_user_roles ur ON ur.user_id=u.id LEFT JOIN app_roles r ON r.id=ur.role_id GROUP BY u.id ORDER BY u.created_at DESC LIMIT 100"),
- c.query("SELECT id,name,organization_type,status,verification_status,gst_number,city,district,state,pincode FROM app_organizations ORDER BY created_at DESC LIMIT 100"),
- c.query("SELECT l.id,l.title,l.description,l.category,l.location_text,l.hourly_rate,l.daily_rate,l.status,l.availability_status,l.owner_user_id,u.display_name AS owner_name FROM marketplace_listings l JOIN app_users u ON u.id=l.owner_user_id ORDER BY l.created_at DESC LIMIT 100"),
- c.query("SELECT a.id,a.site_name,a.site_location,a.status,l.title AS machine_title,u.display_name AS driver_name FROM machine_assignments a JOIN marketplace_listings l ON l.id=a.machine_listing_id LEFT JOIN app_users u ON u.id=a.driver_user_id ORDER BY a.created_at DESC LIMIT 50"),
- c.query("SELECT e.id,e.entry_type,e.entry_at,e.numeric_value,e.notes,e.approval_status,u.display_name AS driver_name,a.site_name FROM driver_activity_entries e JOIN app_users u ON u.id=e.driver_user_id JOIN machine_assignments a ON a.id=e.assignment_id ORDER BY e.created_at DESC LIMIT 50"),
- c.query("SELECT id,action,target_type,target_id,outcome,created_at FROM app_audit_logs ORDER BY created_at DESC LIMIT 40"), c.query("SELECT id,role_key,label FROM app_roles ORDER BY label"), c.query("SELECT id,permission_key,description FROM app_permissions ORDER BY permission_key"), c.query("SELECT role_id,permission_id FROM app_role_permissions"), c.query("SELECT user_id,role_id,organization_id FROM app_user_roles")
- ]);
- await c.query("COMMIT");return NextResponse.json({users:users.rows,organizations:orgs.rows,machines:machines.rows,assignments:assignments.rows,driverEntries:entries.rows,audit:audit.rows,roles:roles.rows,permissions:permissions.rows,rolePermissions:rolePermissions.rows,userRoleLinks:userRoleLinks.rows},{headers:{"Cache-Control":"no-store"}});
- }catch{await c.query("ROLLBACK");return NextResponse.json({error:"Management data unavailable."},{status:503});}finally{c.release();}
+ try {
+  const [users,orgs,machines,assignments,entries,audit,roles,permissions,rolePermissions,userRoleLinks]=await runUserScopedQueries(user.id,true,[
+   client=>client.query("SELECT u.id,u.display_name,u.mobile_e164,u.status,u.created_at,COALESCE(array_agg(DISTINCT r.role_key) FILTER(WHERE r.role_key IS NOT NULL),'{}') AS roles FROM app_users u LEFT JOIN app_user_roles ur ON ur.user_id=u.id LEFT JOIN app_roles r ON r.id=ur.role_id GROUP BY u.id ORDER BY u.created_at DESC LIMIT 100"),
+   client=>client.query("SELECT id,name,organization_type,status,verification_status,gst_number,city,district,state,pincode FROM app_organizations ORDER BY created_at DESC LIMIT 100"),
+   client=>client.query("SELECT l.id,l.title,l.description,l.category,l.location_text,l.hourly_rate,l.daily_rate,l.status,l.availability_status,l.owner_user_id,u.display_name AS owner_name FROM marketplace_listings l JOIN app_users u ON u.id=l.owner_user_id ORDER BY l.created_at DESC LIMIT 100"),
+   client=>client.query("SELECT a.id,a.site_name,a.site_location,a.status,l.title AS machine_title,u.display_name AS driver_name FROM machine_assignments a JOIN marketplace_listings l ON l.id=a.machine_listing_id LEFT JOIN app_users u ON u.id=a.driver_user_id ORDER BY a.created_at DESC LIMIT 50"),
+   client=>client.query("SELECT e.id,e.entry_type,e.entry_at,e.numeric_value,e.notes,e.approval_status,u.display_name AS driver_name,a.site_name FROM driver_activity_entries e JOIN app_users u ON u.id=e.driver_user_id JOIN machine_assignments a ON a.id=e.assignment_id ORDER BY e.created_at DESC LIMIT 50"),
+   client=>client.query("SELECT id,action,target_type,target_id,outcome,created_at FROM app_audit_logs ORDER BY created_at DESC LIMIT 40"),
+   client=>client.query("SELECT id,role_key,label FROM app_roles ORDER BY label"),
+   client=>client.query("SELECT id,permission_key,description FROM app_permissions ORDER BY permission_key"),
+   client=>client.query("SELECT role_id,permission_id FROM app_role_permissions"),
+   client=>client.query("SELECT user_id,role_id,organization_id FROM app_user_roles")
+  ]);
+  return NextResponse.json({users:users.rows,organizations:orgs.rows,machines:machines.rows,assignments:assignments.rows,driverEntries:entries.rows,audit:audit.rows,roles:roles.rows,permissions:permissions.rows,rolePermissions:rolePermissions.rows,userRoleLinks:userRoleLinks.rows},{headers:{"Cache-Control":"no-store"}});
+ } catch {
+  return NextResponse.json({error:"Management data unavailable."},{status:503});
+ }
 }
 const schema=z.discriminatedUnion("action",[
  z.object({action:z.literal("user_status"),userId:z.string().uuid(),status:z.enum(["ACTIVE","SUSPENDED","LOCKED"])}),
