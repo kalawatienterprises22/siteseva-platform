@@ -4,7 +4,7 @@ import {getCurrentUser} from "@/lib/auth";
 import {getDb} from "@/lib/db";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
-const tripSchema=z.object({action:z.literal("CREATE_TRIP"),vehicleListingId:z.string().uuid(),driverUserId:z.string().uuid().optional().or(z.literal("")),customerName:z.string().trim().min(2).max(160),origin:z.string().trim().min(2).max(240),destination:z.string().trim().min(2).max(240),notes:z.string().max(1000).default("")});
+const tripSchema=z.object({action:z.literal("CREATE_TRIP"),vehicleListingId:z.string().uuid(),driverUserId:z.string().uuid().optional().or(z.literal("")),customerName:z.string().trim().min(2).max(160),origin:z.string().trim().min(2).max(240),destination:z.string().trim().min(2).max(240),revenueAmount:z.number().min(0).max(100000000).default(0),notes:z.string().max(1000).default("")});
 const statusSchema=z.object({action:z.literal("UPDATE_TRIP"),tripId:z.string().uuid(),status:z.enum(["IN_PROGRESS","COMPLETED","CANCELLED"]),startMeter:z.number().min(0).optional(),endMeter:z.number().min(0).optional()});
 const expenseSchema=z.object({action:z.literal("ADD_EXPENSE"),tripId:z.string().uuid(),expenseType:z.enum(["FUEL","TOLL","MAINTENANCE","DRIVER_WAGE","OTHER"]),amount:z.number().positive().max(10000000),litres:z.number().min(0).optional(),expenseDate:z.string().date(),notes:z.string().max(500).default("")});
 export async function GET(){
@@ -22,7 +22,7 @@ export async function GET(){
   if(user.roles.includes("TRANSPORT_PROVIDER")){
    const [vehicles,trips]=await Promise.all([
     c.query("SELECT id,title,category,registration_number,location_text,availability_status,status FROM marketplace_listings WHERE owner_user_id=$1 AND category IN ('TRUCK','DUMPER','OTHER') ORDER BY created_at DESC LIMIT 100",[user.id]),
-    c.query("SELECT t.id,t.customer_name,t.origin,t.destination,t.status,t.start_meter,t.end_meter,t.started_at,t.completed_at,t.created_at,l.title AS vehicle_title,l.registration_number,u.display_name AS driver_name,COALESCE((SELECT sum(e.amount) FROM transport_fleet_expenses e WHERE e.trip_id=t.id),0)::numeric AS expense_total,COALESCE((SELECT json_agg(json_build_object('id',e.id,'expense_type',e.expense_type,'amount',e.amount,'litres',e.litres,'expense_date',e.expense_date,'notes',e.notes) ORDER BY e.expense_date DESC,e.created_at DESC) FROM transport_fleet_expenses e WHERE e.trip_id=t.id),'[]'::json) AS expenses FROM transport_fleet_trips t JOIN marketplace_listings l ON l.id=t.vehicle_listing_id LEFT JOIN app_users u ON u.id=t.driver_user_id WHERE t.provider_user_id=$1 ORDER BY t.created_at DESC LIMIT 200",[user.id])
+    c.query("SELECT t.id,t.customer_name,t.origin,t.destination,t.status,t.revenue_amount,t.start_meter,t.end_meter,t.started_at,t.completed_at,t.created_at,l.title AS vehicle_title,l.registration_number,u.display_name AS driver_name,COALESCE((SELECT sum(e.amount) FROM transport_fleet_expenses e WHERE e.trip_id=t.id),0)::numeric AS expense_total,COALESCE((SELECT json_agg(json_build_object('id',e.id,'expense_type',e.expense_type,'amount',e.amount,'litres',e.litres,'expense_date',e.expense_date,'notes',e.notes) ORDER BY e.expense_date DESC,e.created_at DESC) FROM transport_fleet_expenses e WHERE e.trip_id=t.id),'[]'::json) AS expenses FROM transport_fleet_trips t JOIN marketplace_listings l ON l.id=t.vehicle_listing_id LEFT JOIN app_users u ON u.id=t.driver_user_id WHERE t.provider_user_id=$1 ORDER BY t.created_at DESC LIMIT 200",[user.id])
    ]);
    await c.query("COMMIT");return NextResponse.json({mode:"transport",vehicles:vehicles.rows,trips:trips.rows},{headers:{"Cache-Control":"private,no-store"}});
   }
@@ -58,7 +58,7 @@ export async function POST(req:NextRequest){
    const vehicle=await c.query("SELECT id FROM marketplace_listings WHERE id=$1 AND owner_user_id=$2 AND status='APPROVED' AND category IN ('TRUCK','DUMPER','OTHER') FOR UPDATE",[d.vehicleListingId,user.id]);
    if(!vehicle.rowCount)throw new Error("Select one of your approved transport vehicles.");
    if(d.driverUserId){const driver=await c.query("SELECT 1 FROM app_user_roles ur JOIN app_roles r ON r.id=ur.role_id WHERE ur.user_id=$1 AND r.role_key IN ('DRIVER','OPERATOR')",[d.driverUserId]);if(!driver.rowCount)throw new Error("Selected account is not an approved driver role.");}
-   const q=await c.query("INSERT INTO transport_fleet_trips(provider_user_id,vehicle_listing_id,driver_user_id,customer_name,origin,destination,notes) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id,status",[user.id,d.vehicleListingId,d.driverUserId||null,d.customerName,d.origin,d.destination,d.notes]);
+   const q=await c.query("INSERT INTO transport_fleet_trips(provider_user_id,vehicle_listing_id,driver_user_id,customer_name,origin,destination,revenue_amount,notes) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id,status",[user.id,d.vehicleListingId,d.driverUserId||null,d.customerName,d.origin,d.destination,d.revenueAmount,d.notes]);
    await c.query("COMMIT");return NextResponse.json({ok:true,trip:q.rows[0]},{status:201});
   }
   if(status.success){
