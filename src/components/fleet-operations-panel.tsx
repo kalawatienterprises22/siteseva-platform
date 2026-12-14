@@ -11,11 +11,12 @@ export function FleetOperationsPanel({mode}:{mode:Mode}){
  async function send(body:Payload){setBusy(true);setError("");setMessage("");try{const r=await fetch("/api/fleet",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw new Error(d.error||"Action failed");setMessage("Saved successfully.");await load();}catch(e){setError(e instanceof Error?e.message:"Action failed");}finally{setBusy(false);}}
  function createTrip(e:FormEvent<HTMLFormElement>){e.preventDefault();void send({action:"CREATE_TRIP",vehicleListingId:vehicle,customerName:customer,origin,destination,revenueAmount:Number(revenue||0)});}
  function addExpense(e:FormEvent<HTMLFormElement>){e.preventDefault();void send({action:"ADD_EXPENSE",tripId:expenseTrip,expenseType,amount:Number(amount),litres:litres?Number(litres):undefined,expenseDate:new Date().toISOString().slice(0,10)});}
- const money=(v:any)=>"₹"+Number(v||0).toLocaleString("en-IN",{maximumFractionDigits:2});const totalRevenue=trips.reduce((s:number,t:any)=>s+Number(t.revenue_amount||0),0);const totalExpenses=trips.reduce((s:number,t:any)=>s+Number(t.expense_total||0),0);
+ const money=(v:any)=>"₹"+Number(v||0).toLocaleString("en-IN",{maximumFractionDigits:2});
  if(loading)return <section className="panel"><p>Fleet data loading…</p></section>;
  const assignments=Array.isArray(data.assignments)?data.assignments:[];
  const trips=Array.isArray(data.trips)?data.trips:[];
  const vehicles=Array.isArray(data.vehicles)?data.vehicles:[];
+ const totalRevenue=trips.reduce((s:number,t:any)=>s+Number(t.revenue_amount||0),0);const totalExpenses=trips.reduce((s:number,t:any)=>s+Number(t.expense_total||0),0);
  return <section className="fleet-operations panel">
   <div className="section-heading"><div><div className="eyebrow">SITE SEVA · FLEET OPERATIONS</div><h2>{mode==="transport"?"Transport Fleet":mode==="admin"?"Fleet Oversight":mode==="owner"?"My Machines & Fleet":"Project Fleet"}</h2><p>{mode==="transport"?"Manage your approved vehicles, trips and operating expenses.":mode==="admin"?"Platform-wide fleet totals from real database records.":"Live records from your existing machine assignments and approved work logs."}</p></div><button className="secondary" type="button" onClick={()=>void load()}>Refresh</button></div>
   {error?<p className="error" role="alert">{error}</p>:null}{message?<p className="success" role="status">{message}</p>:null}
