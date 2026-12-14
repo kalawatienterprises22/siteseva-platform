@@ -13,6 +13,7 @@ export async function GET(){
  try{
   await c.query("BEGIN");await c.query("SELECT set_config('app.user_id',$1,true)",[user.id]);
   if(user.roles.includes("SUPER_ADMIN")){
+   await c.query("SELECT set_config('app.is_super_admin','true',true)");
    const [machines,trips]=await Promise.all([
     c.query("SELECT count(*)::int AS total,count(*) FILTER(WHERE availability_status='ON_RENT')::int AS active FROM marketplace_listings WHERE category IN ('EXCAVATOR','JCB','CRANE','DUMPER','TRUCK','TRACTOR') AND status='APPROVED'"),
     c.query("SELECT count(*)::int AS total,count(*) FILTER(WHERE status='IN_PROGRESS')::int AS active FROM transport_fleet_trips")
