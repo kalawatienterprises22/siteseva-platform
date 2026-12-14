@@ -4,7 +4,7 @@ type Mode="owner"|"contractor"|"transport"|"admin";
 type Payload=Record<string,any>;
 export function FleetOperationsPanel({mode}:{mode:Mode}){
  const [data,setData]=useState<Payload>({}),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState("");
- const [vehicle,setVehicle]=useState(""),[driver,setDriver]=useState(""),[customer,setCustomer]=useState(""),[origin,setOrigin]=useState(""),[destination,setDestination]=useState("");
+ const [vehicle,setVehicle]=useState(""),[customer,setCustomer]=useState(""),[origin,setOrigin]=useState(""),[destination,setDestination]=useState("");
  const [expenseTrip,setExpenseTrip]=useState(""),[expenseType,setExpenseType]=useState("FUEL"),[amount,setAmount]=useState(""),[litres,setLitres]=useState(""),[startMeter,setStartMeter]=useState(""),[endMeter,setEndMeter]=useState("");
  const load=useCallback(async()=>{setLoading(true);setError("");try{const r=await fetch("/api/fleet",{cache:"no-store",credentials:"same-origin"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Fleet data unavailable");setData(d);setVehicle((v)=>v||d.vehicles?.[0]?.id||"");setExpenseTrip((v)=>v||d.trips?.[0]?.id||"");}catch(e){setError(e instanceof Error?e.message:"Fleet data unavailable");}finally{setLoading(false);}},[]);
  useEffect(()=>{void load();},[load]);
