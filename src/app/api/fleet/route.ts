@@ -48,7 +48,7 @@ export async function GET(){
    await c.query("COMMIT");return NextResponse.json({mode:"contractor",assignments:assignments.rows,logs:logs.rows[0]},{headers:{"Cache-Control":"private,no-store"}});
   }
   await c.query("ROLLBACK");return NextResponse.json({error:"Fleet dashboard access denied."},{status:403});
- }catch(e){await c.query("ROLLBACK");return NextResponse.json({error:"Fleet data unavailable."},{status:503});}finally{c.release();}
+ }catch{await c.query("ROLLBACK");return NextResponse.json({error:"Fleet data unavailable."},{status:503});}finally{c.release();}
 }
 export async function POST(req:NextRequest){
  const origin=req.headers.get("origin"),host=req.headers.get("host");if(!origin||!host||new URL(origin).host!==host)return NextResponse.json({error:"Invalid request origin."},{status:403});
