@@ -41,22 +41,17 @@ REVOKE ALL ON public.transport_fleet_trips FROM PUBLIC;
 REVOKE ALL ON public.transport_fleet_expenses FROM PUBLIC;
 GRANT SELECT,INSERT,UPDATE ON public.transport_fleet_trips TO siteseva_app;
 GRANT SELECT,INSERT ON public.transport_fleet_expenses TO siteseva_app;
-DROP POLICY IF EXISTS transport_fleet_trip_scope ON public.transport_fleet_trips;
 CREATE POLICY transport_fleet_trip_scope ON public.transport_fleet_trips FOR SELECT TO siteseva_app
 USING (provider_user_id=NULLIF(current_setting('app.user_id',true),'')::uuid
  OR EXISTS(SELECT 1 FROM app_user_roles ur JOIN app_roles r ON r.id=ur.role_id WHERE ur.user_id=NULLIF(current_setting('app.user_id',true),'')::uuid AND r.role_key='SUPER_ADMIN'));
-DROP POLICY IF EXISTS transport_fleet_trip_insert ON public.transport_fleet_trips;
 CREATE POLICY transport_fleet_trip_insert ON public.transport_fleet_trips FOR INSERT TO siteseva_app
 WITH CHECK (provider_user_id=NULLIF(current_setting('app.user_id',true),'')::uuid
  AND EXISTS(SELECT 1 FROM app_user_roles ur JOIN app_roles r ON r.id=ur.role_id WHERE ur.user_id=provider_user_id AND r.role_key='TRANSPORT_PROVIDER')
  AND EXISTS(SELECT 1 FROM marketplace_listings l WHERE l.id=vehicle_listing_id AND l.owner_user_id=provider_user_id AND l.status='APPROVED' AND l.category IN ('TRUCK','DUMPER','OTHER')));
-DROP POLICY IF EXISTS transport_fleet_trip_update ON public.transport_fleet_trips;
 CREATE POLICY transport_fleet_trip_update ON public.transport_fleet_trips FOR UPDATE TO siteseva_app
 USING (provider_user_id=NULLIF(current_setting('app.user_id',true),'')::uuid)
 WITH CHECK (provider_user_id=NULLIF(current_setting('app.user_id',true),'')::uuid);
-DROP POLICY IF EXISTS transport_fleet_expense_scope ON public.transport_fleet_expenses;
 CREATE POLICY transport_fleet_expense_scope ON public.transport_fleet_expenses FOR SELECT TO siteseva_app
 USING (EXISTS(SELECT 1 FROM transport_fleet_trips t WHERE t.id=trip_id AND (t.provider_user_id=NULLIF(current_setting('app.user_id',true),'')::uuid OR EXISTS(SELECT 1 FROM app_user_roles ur JOIN app_roles r ON r.id=ur.role_id WHERE ur.user_id=NULLIF(current_setting('app.user_id',true),'')::uuid AND r.role_key='SUPER_ADMIN'))));
-DROP POLICY IF EXISTS transport_fleet_expense_insert ON public.transport_fleet_expenses;
 CREATE POLICY transport_fleet_expense_insert ON public.transport_fleet_expenses FOR INSERT TO siteseva_app
 WITH CHECK (created_by=NULLIF(current_setting('app.user_id',true),'')::uuid AND EXISTS(SELECT 1 FROM transport_fleet_trips t WHERE t.id=trip_id AND t.provider_user_id=created_by));
