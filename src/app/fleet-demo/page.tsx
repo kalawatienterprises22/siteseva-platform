@@ -1,8 +1,11 @@
-import {SiteFooter,SiteHeader,MobileNavigation} from "@/components/site-chrome";
-import {FleetManagementDemo} from "@/components/fleet-management-demo";
-
+import {redirect} from "next/navigation";
+import {getCurrentUser} from "@/lib/auth";
 export const dynamic="force-dynamic";
-
-export default function FleetDemoPage(){
- return <main className="market-page"><SiteHeader/><div className="dashboard-shell"><FleetManagementDemo/></div><SiteFooter/><MobileNavigation/></main>;
+export default async function FleetDemoPage(){
+ const user=await getCurrentUser();if(!user)redirect("/login");
+ if(user.roles.includes("TRANSPORT_PROVIDER"))redirect("/transport");
+ if(user.roles.includes("MACHINE_OWNER"))redirect("/owner");
+ if(user.roles.includes("CONTRACTOR"))redirect("/contractor");
+ if(user.roles.includes("SUPER_ADMIN"))redirect("/super-admin/fleet");
+ redirect("/dashboard");
 }
