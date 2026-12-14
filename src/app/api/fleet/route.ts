@@ -21,11 +21,16 @@ export async function GET(){
    await c.query("COMMIT");return NextResponse.json({mode:"admin",machines:machines.rows[0],trips:trips.rows[0]},{headers:{"Cache-Control":"private,no-store"}});
   }
   if(user.roles.includes("TRANSPORT_PROVIDER")){
-   const [vehicles,trips]=await Promise.all([
+   const [vehicles,trips,drivers]=await Promise.all([
     c.query("SELECT id,title,category,registration_number,location_text,availability_status,status FROM marketplace_listings WHERE owner_user_id=$1 AND category IN ('TRUCK','DUMPER','OTHER') ORDER BY created_at DESC LIMIT 100",[user.id]),
-    c.query("SELECT t.id,t.customer_name,t.origin,t.destination,t.status,t.revenue_amount,t.start_meter,t.end_meter,t.started_at,t.completed_at,t.created_at,l.title AS vehicle_title,l.registration_number,u.display_name AS driver_name,COALESCE((SELECT sum(e.amount) FROM transport_fleet_expenses e WHERE e.trip_id=t.id),0)::numeric AS expense_total,COALESCE((SELECT json_agg(json_build_object('id',e.id,'expense_type',e.expense_type,'amount',e.amount,'litres',e.litres,'expense_date',e.expense_date,'notes',e.notes) ORDER BY e.expense_date DESC,e.created_at DESC) FROM transport_fleet_expenses e WHERE e.trip_id=t.id),'[]'::json) AS expenses FROM transport_fleet_trips t JOIN marketplace_listings l ON l.id=t.vehicle_listing_id LEFT JOIN app_users u ON u.id=t.driver_user_id WHERE t.provider_user_id=$1 ORDER BY t.created_at DESC LIMIT 200",[user.id])
+    c.query("SELECT t.id,t.customer_name,t.origin,t.destination,t.status,t.revenue_amount,t.start_meter,t.end_meter,t.started_at,t.completed_at,t.created_at,l.title AS vehicle_title,l.registration_number,u.display_name AS driver_name,COALESCE((SELECT sum(e.amount) FROM transport_fleet_expenses e WHERE e.trip_id=t.id),0)::numeric AS expense_total,COALESCE((SELECT json_agg(json_build_object('id',e.id,'expense_type',e.expense_type,'amount',e.amount,'litres',e.litres,'expense_date',e.expense_date,'notes',e.notes) ORDER BY e.expense_date DESC,e.created_at DESC) FROM transport_fleet_expenses e WHERE e.trip_id=t.id),'[]'::json) AS expenses FROM transport_fleet_trips t JOIN marketplace_listings l ON l.id=t.vehicle_listing_id LEFT JOIN app_users u ON u.id=t.driver_user_id WHERE t.provider_user_id=$1 ORDER BY t.created_at DESC LIMIT 200",[user.id]),
+    c.query("SELECT wp.user_id,wp.full_name,wp.worker_type,wp.service_area FROM worker_profiles wp JOIN app_users u ON u.id=wp.user_id WHERE wp.verification_status='VERIFIED' AND wp.worker_type IN ('DRIVER','OPERATOR') AND u.status='ACTIVE' AND EXISTS(SELECT 1 FROM app_user_roles ur JOIN app_roles r ON r.id=ur.role_id WHERE ur.user_id=wp.user_id AND r.role_key IN ('DRIVER','OPERATOR')) ORDER BY wp.full_name LIMIT 200")
    ]);
-   await c.query("COMMIT");return NextResponse.json({mode:"transport",vehicles:vehicles.rows,trips:trips.rows},{headers:{"Cache-Control":"private,no-store"}});
+   await c.query("COMMIT");return NextResponse.json({mode:"transport",vehicles:vehicles.rows,trips:trips.rows,drivers:drivers.rows},{headers:{"Cache-Control":"private,no-store"}});
+  }
+  if(user.roles.includes("DRIVER")||user.roles.includes("OPERATOR")){
+   const q=await c.query("SELECT t.id,t.customer_name,t.origin,t.destination,t.status,t.start_meter,t.end_meter,t.started_at,t.completed_at,l.title AS vehicle_title,l.registration_number,p.display_name AS provider_name FROM transport_fleet_trips t JOIN marketplace_listings l ON l.id=t.vehicle_listing_id JOIN app_users p ON p.id=t.provider_user_id WHERE t.driver_user_id=$1 ORDER BY t.created_at DESC LIMIT 100",[user.id]);
+   await c.query("COMMIT");return NextResponse.json({mode:"driver",trips:q.rows},{headers:{"Cache-Control":"private,no-store"}});
   }
   if(user.roles.includes("MACHINE_OWNER")){
    const [vehicles,assignments,logs]=await Promise.all([
@@ -58,7 +63,7 @@ export async function POST(req:NextRequest){
    const d=trip.data;
    const vehicle=await c.query("SELECT id FROM marketplace_listings WHERE id=$1 AND owner_user_id=$2 AND status='APPROVED' AND category IN ('TRUCK','DUMPER','OTHER') FOR UPDATE",[d.vehicleListingId,user.id]);
    if(!vehicle.rowCount)throw new Error("Select one of your approved transport vehicles.");
-   if(d.driverUserId){const driver=await c.query("SELECT 1 FROM app_user_roles ur JOIN app_roles r ON r.id=ur.role_id WHERE ur.user_id=$1 AND r.role_key IN ('DRIVER','OPERATOR')",[d.driverUserId]);if(!driver.rowCount)throw new Error("Selected account is not an approved driver role.");}
+   if(d.driverUserId){const driver=await c.query("SELECT 1 FROM worker_profiles wp JOIN app_users u ON u.id=wp.user_id WHERE wp.user_id=$1 AND wp.verification_status='VERIFIED' AND wp.worker_type IN ('DRIVER','OPERATOR') AND u.status='ACTIVE' AND EXISTS(SELECT 1 FROM app_user_roles ur JOIN app_roles r ON r.id=ur.role_id WHERE ur.user_id=wp.user_id AND r.role_key IN ('DRIVER','OPERATOR'))",[d.driverUserId]);if(!driver.rowCount)throw new Error("Select a verified active driver from the directory.");}
    const q=await c.query("INSERT INTO transport_fleet_trips(provider_user_id,vehicle_listing_id,driver_user_id,customer_name,origin,destination,revenue_amount,notes) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id,status",[user.id,d.vehicleListingId,d.driverUserId||null,d.customerName,d.origin,d.destination,d.revenueAmount,d.notes]);
    await c.query("COMMIT");return NextResponse.json({ok:true,trip:q.rows[0]},{status:201});
   }
