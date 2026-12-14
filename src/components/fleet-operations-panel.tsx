@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import {useCallback,useEffect,useState,FormEvent} from "react";
 type Mode="owner"|"contractor"|"transport"|"admin"|"driver";
