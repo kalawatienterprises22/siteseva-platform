@@ -33,7 +33,6 @@ jobs:
       - name: Install Android SDK platform and build tools
         run: |
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
-          yes | sdkmanager --licenses
 
       - name: Install Gradle 8.9
         run: |
