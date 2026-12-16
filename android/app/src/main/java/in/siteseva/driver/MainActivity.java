@@ -17,7 +17,7 @@ import android.widget.TextView;
 
 public class MainActivity extends Activity {
     private static final String START_URL =
-        "https://siteseva-platform-git-launch-foundation-siteseva.vercel.app/";
+        "https://siteseva-platform-git-feature-fleet-management-demo-siteseva.vercel.app/";
     private WebView webView;
     private LinearLayout errorPanel;
 
